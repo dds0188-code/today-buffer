@@ -434,6 +434,17 @@ def kakao_today():
                     content = clean_text(content)
                     lines = [x.strip(" ·•-") for x in content.splitlines() if len(x.strip(" ·•-")) >= 2]
                     menu = "\n".join(lines).strip()
+                    # Kakao public posts frequently store the menu as an attached image.
+                    # When the post body is empty, OCR the exact post's og:image.
+                    if len(menu) < 18:
+                        try:
+                            image_url = page.locator("meta[property='og:image']").get_attribute("content")
+                            if image_url:
+                                image_response = page.request.get(image_url, timeout=15000)
+                                if image_response.ok:
+                                    menu = clean_text(ocr_image(image_response.body()))
+                        except Exception:
+                            pass
                     if len(menu) >= 18 and len(re.findall(r"[^\s,·•/]+", menu)) >= 3:
                         return {"status":"confirmed","menu":menu[:1600],"post_date":TODAY_ISO,
                                 "reason":"카카오 오늘 게시물 상세 화면에서 메뉴 본문까지 확인"}
