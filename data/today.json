@@ -1,9 +1,31 @@
 {
   "date": "2026-12-23",
+  "updated_at": "2026-12-23T10:52:00+09:00",
   "items": [
-    {"id": "ace", "status": "unknown", "menu": null, "post_date": null},
-    {"id": "bab", "status": "unknown", "menu": null, "post_date": null},
-    {"id": "mom", "status": "unknown", "menu": null, "post_date": null}
+    {
+      "id": "ace",
+      "status": "unknown",
+      "menu": null,
+      "post_date": null,
+      "reason": "Instagram 타 계정 게시물은 승인된 공식 API 접근이 없어 자동 확인 불가",
+      "source_url": "https://www.instagram.com/acekoreanbuffet/"
+    },
+    {
+      "id": "bab",
+      "status": "unknown",
+      "menu": null,
+      "post_date": null,
+      "reason": "Instagram 타 계정 게시물은 승인된 공식 API 접근이 없어 자동 확인 불가",
+      "source_url": "https://www.instagram.com/bab_pro_/"
+    },
+    {
+      "id": "mom",
+      "status": "unknown",
+      "menu": null,
+      "post_date": null,
+      "reason": "카카오 공개 게시물 페이지 접근이 차단되거나 실패하여 오늘 게시물 확인 불가",
+      "source_url": "https://pf.kakao.com/_jceEn/posts"
+    }
   ],
-  "note": "Only confirm when source post date is verified to equal the date in Asia/Seoul."
+  "note": "Only today's date-verified posts are shown. Unknown means no safe date verification."
 }
