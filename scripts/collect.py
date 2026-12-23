@@ -145,43 +145,45 @@ def kakao_today():
             page = browser.new_page(viewport={"width":1280,"height":1000})
             response = page.goto(url, wait_until="domcontentloaded", timeout=40000)
             page.wait_for_timeout(3500)
-            try:
-                page.mouse.wheel(0, 900)
-                page.wait_for_timeout(1000)
-            except Exception:
-                pass
-            # Gather rendered text, metadata, and timestamp attributes from the JS-rendered channel page.
-            body = ""
-            try: body = page.locator("body").inner_text(timeout=4000)
-            except Exception: pass
-            times = page.locator("time[datetime]").evaluate_all(
-                "(els) => els.map(e => ({date:e.getAttribute('datetime'), text:e.parentElement?.parentElement?.innerText || e.innerText}))")
-            candidates = []
-            for item in times:
-                if kst_date_from_iso(item.get("date")) == TODAY:
-                    candidates.append(clean_text(item.get("text","")))
-            if not candidates:
-                # Kakao sometimes renders dates as text rather than <time>; only accept explicit full dates.
-                date_patterns = [
-                    rf"{TODAY.year}[.년/-]\s*0?{TODAY.month}[.월/-]\s*0?{TODAY.day}(?:일)?",
-                    rf"(?<!\d)0?{TODAY.month}[.월/]\s*0?{TODAY.day}(?:일)?"
-                ]
-                for pattern in date_patterns:
-                    matches = list(re.finditer(pattern, body))
-                    for hit in matches:
-                        start = max(0, hit.start()-350)
-                        end = min(len(body), hit.end()+1600)
-                        candidates.append(clean_text(body[start:end]))
-            for candidate in candidates:
-                if len(candidate) >= 15 and re.search(r"(메뉴|식단|점심|오늘의|뷔페|반찬|국|찌개|밥)", candidate):
-                    return {"status":"confirmed","menu":candidate[:1600],"post_date":TODAY_ISO,
-                            "reason":"카카오 공개 페이지에서 오늘 게시일과 해당 게시물 메뉴 본문 확인"}
+            anchors = page.locator("a").evaluate_all(
+                "(els) => els.map(a => ({href:a.href, text:(a.innerText || a.getAttribute('aria-label') || '').trim()})).filter(x => x.href && x.text)")
+            target_links = []
+            for item in anchors:
+                t = item["text"]
+                compact = t.replace(" ", "")
+                if "오늘의메뉴" in compact and re.search(rf"0?{TODAY.month}월\s*0?{TODAY.day}일", t):
+                    if item["href"] not in target_links:
+                        target_links.append(item["href"])
+            if not target_links:
+                target_links = [url]
+            for post_url in target_links[:3]:
+                try:
+                    if post_url != page.url:
+                        page.goto(post_url, wait_until="domcontentloaded", timeout=30000)
+                        page.wait_for_timeout(1800)
+                    body = clean_text(page.locator("body").inner_text(timeout=4000))
+                    title_re = rf"0?{TODAY.month}월\s*0?{TODAY.day}일[^\n]{{0,35}}오늘의\s*메뉴"
+                    title_match = re.search(title_re, body)
+                    if not title_match:
+                        title_re = rf"{TODAY.year}[.년/-]\s*0?{TODAY.month}[.월/-]\s*0?{TODAY.day}(?:일)?"
+                        title_match = re.search(title_re, body)
+                    if not title_match:
+                        continue
+                    content = body[title_match.end():]
+                    content = re.split(r"(?:0?\d{1,2}월\s*0?\d{1,2}일[^\n]*오늘의\s*메뉴|20\d{2}[.년/-]\s*\d{1,2}[.월/-]\s*\d{1,2})", content)[0]
+                    content = re.sub(r"(좋아요|댓글|채널추가|채널 추가|친구\s*\d+|채팅방|본문 바로가기|메뉴 바로가기)", " ", content)
+                    content = clean_text(content)
+                    lines = [x.strip(" ·•-") for x in content.splitlines() if len(x.strip(" ·•-")) >= 2]
+                    menu = "\n".join(lines).strip()
+                    if len(menu) >= 18 and len(re.findall(r"[^\s,·•/]+", menu)) >= 3:
+                        return {"status":"confirmed","menu":menu[:1600],"post_date":TODAY_ISO,
+                                "reason":"카카오 오늘 게시물 상세 화면에서 메뉴 본문까지 확인"}
+                except Exception:
+                    continue
             status = getattr(response, "status", None)
             if status and status >= 400:
                 return unknown(f"카카오 공개 게시물 HTTP {status}; 오늘 메뉴 확인 불가")
-            if not body.strip():
-                return unknown("카카오 채널 게시물 내용이 브라우저에 표시되지 않음")
-            return unknown("카카오 공개 페이지에서 오늘 날짜와 메뉴 본문이 함께 확인되는 게시물을 찾지 못함")
+            return unknown("카카오 피드에서 오늘 게시물 제목은 보였지만 상세 메뉴 본문은 확인되지 않음")
     except Exception as e:
         return unknown("카카오 공개 게시물 열람 실패: "+type(e).__name__)
     finally:
