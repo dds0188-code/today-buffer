@@ -1,6 +1,6 @@
 {
   "date": "2026-12-23",
-  "updated_at": "2026-12-23T10:58:27.189971+09:00",
+  "updated_at": "2026-12-23T11:00:49.499696+09:00",
   "items": [
     {
       "id": "ace",
@@ -23,9 +23,9 @@
       "status": "unknown",
       "menu": null,
       "post_date": null,
-      "reason": "카카오 공개 게시물 접근 실패: URLError",
+      "reason": "카카오 공개 페이지에서 오늘 날짜 게시물을 찾지 못함",
       "source_url": "https://pf.kakao.com/_jceEn/posts"
     }
   ],
-  "note": "Only posts whose date is verified as today are shown. Unknown is never replaced with an older menu."
+  "note": "Only posts whose date is verified as today are shown. Unknown channels are retried by the scheduled workflow; older menus are never reused."
 }
