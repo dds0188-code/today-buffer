@@ -1,19 +1,25 @@
 # 오늘의 한식뷔페
 
-지정된 세 채널의 **당일 점심 메뉴만** 보여주는 무료 정적 대시보드입니다.
+지정된 세 채널의 **당일 점심 메뉴만** 확인하는 무료 GitHub Pages 대시보드입니다.
 
 - 에이스한식뷔페: https://www.instagram.com/acekoreanbuffet/
 - 밥프로: https://www.instagram.com/bab_pro_/
-- 엄마의부엌: http://pf.kakao.com/_jceEn
+- 엄마의부엌: https://pf.kakao.com/_jceEn/
+
+## 자동 실행
+- GitHub Actions가 매일 **한국시간 오전 9시 30분**에 실행됩니다. (UTC 00:30)
+- 대시보드 데이터는 `data/today.json`에 기록되고, 수집 후 Pages도 배포합니다.
+- 수동 실행: 저장소의 Actions → **Collect today's lunch menus** → Run workflow.
 
 ## 날짜 검증 규칙
 - 날짜 기준은 Asia/Seoul.
-- `data/today.json`의 `date`가 오늘과 다르면 오늘 메뉴를 표시하지 않습니다.
-- 확인 표시 조건: `status: "confirmed"`, `post_date`가 오늘 날짜와 일치, `menu`가 비어 있지 않음.
-- 게시일을 검증하지 못하면 과거 메뉴를 재사용하지 않습니다.
+- 오늘 날짜가 확인된 게시물만 `status: "confirmed"`로 기록합니다.
+- 오늘 게시물인지 확인할 수 없거나 메뉴 본문을 찾지 못하면 `unknown`으로 유지합니다.
+- 전날/과거 메뉴를 오늘 메뉴로 재사용하지 않습니다.
 
-## 배포
-저장소 Settings → Pages → Build and deployment에서 GitHub Actions를 선택합니다. `.github/workflows/pages.yml`이 main 변경 시 배포를 실행합니다.
+## 플랫폼 접근 제한
+- **카카오 채널**: 공개 게시물 페이지에서 날짜와 메뉴 텍스트가 함께 확인될 때만 기록합니다. 페이지 구조가 바뀌거나 접근이 막히면 미확인으로 남깁니다.
+- **Instagram 두 계정**: Meta의 공식 API는 계정 소유자의 승인 없이 임의의 타 계정 게시물 본문을 일반적으로 제공하지 않습니다. 따라서 로그인 우회나 무단 스크래핑을 하지 않고 현재는 미확인으로 표시합니다. 계정 운영자의 승인된 API 접근 또는 게시물 전달 경로가 마련되면 연결할 수 있습니다.
 
-## 자동 수집 제한
-현재 버전은 대시보드와 날짜 검증 구조이며 자동 게시물 수집은 아직 연결되지 않았습니다. 공개 Instagram/Kakao 채널에서 타 계정 게시물의 날짜와 본문을 안정적으로 가져오는 공식 공개 API 접근이 보장되지 않으므로, 날짜를 검증하지 못한 메뉴는 미확인으로 유지합니다.
+## 무료 운영
+GitHub Pages와 공개 저장소용 GitHub Actions를 사용합니다. 유료 수집 API는 사용하지 않습니다.
