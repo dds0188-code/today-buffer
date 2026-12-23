@@ -190,6 +190,18 @@ def kakao_today():
                     if item["href"] not in target_links:
                         target_links.append(item["href"])
             if not target_links:
+                # Some Kakao feed cards are clickable containers, not anchors.
+                try:
+                    title = page.get_by_text(re.compile(
+                        rf"0?{TODAY.month}월\\s*0?{TODAY.day}일.*오늘의\\s*메뉴"), exact=False).first
+                    if title.is_visible(timeout=1000):
+                        title.click(timeout=2500)
+                        page.wait_for_timeout(1800)
+                        if page.url != url:
+                            target_links = [page.url]
+                except Exception:
+                    pass
+            if not target_links:
                 target_links = [url]
             for post_url in target_links[:3]:
                 try:
