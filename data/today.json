@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-23",
+  "items": [
+    {"id": "ace", "status": "unknown", "menu": null, "post_date": null},
+    {"id": "bab", "status": "unknown", "menu": null, "post_date": null},
+    {"id": "mom", "status": "unknown", "menu": null, "post_date": null}
+  ],
+  "note": "Only confirm when source post date is verified to equal the date in Asia/Seoul."
+}
