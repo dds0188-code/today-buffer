@@ -1,6 +1,6 @@
 {
   "date": "2026-12-23",
-  "updated_at": "2026-12-23T14:00:00+09:00",
+  "updated_at": "2026-12-23T14:07:52.752644+09:00",
   "items": [
     {
       "id": "ace",
@@ -8,7 +8,7 @@
       "menu": "폭찹 스테이크\n수제 야채튀김\n두부 & 참치김치볶음\n에그마요 샌드위치",
       "post_date": "2026-12-23",
       "reason": "개별 공개 게시물의 게시 시각(time)을 KST로 변환해 오늘 날짜 확인, 캡션에 명시된 메뉴 항목 확인",
-      "source_url": "https://www.instagram.com/acekoreanbuffet/p/DhRQk0cSiBS/"
+      "source_url": "https://www.instagram.com/acekoreanbuffet/"
     },
     {
       "id": "bab",
@@ -16,7 +16,7 @@
       "menu": "12월 23일 (수) 중식\n후르츠찹쌀탕수육\n직화간짜장면&중화면\n크래미게살볶음밥\n얼큰바지락살짬뽕탕\n황도양상추샐러드\n반달단무지\n짜사이무침\n요구르트\n포기김치\n흑미밥&백미밥",
       "post_date": "2026-12-23",
       "reason": "개별 공개 게시물의 게시 시각(time)으로 오늘 날짜 확인, 공개 캐러셀 메뉴 카드의 인쇄 문구 확인. 음식 사진에서 메뉴명을 추측하지 않음.",
-      "source_url": "https://www.instagram.com/bab_pro_/p/DhRghqPI_Hk/"
+      "source_url": "https://www.instagram.com/bab_pro_/"
     },
     {
       "id": "mom",
@@ -24,8 +24,8 @@
       "menu": "흑미&백미\n맑은미역국\n돼지갈비김치찜\n청파래오징어까스\n어묵잡채\n온두부&양념장\n건새우마늘쫑볶음\n콩나물무침\n그린샐러드/쑥갓D (마지막 글자 판독 불확실)\n깍두기\n탄산음료",
       "post_date": "2026-12-23",
       "reason": "카카오 오늘 게시물 상세 화면의 첨부 메뉴 이미지까지 확인. 12월23일 게시물임을 소식 목록과 제목으로 대조.",
-      "source_url": "https://pf.kakao.com/_jceEn/115704885"
+      "source_url": "https://pf.kakao.com/_jceEn/posts"
     }
   ],
-  "note": "오늘 날짜가 확인된 게시물의 캡션 또는 첨부 메뉴 카드에 표시된 내용만 사용합니다. 메뉴 글자가 불명확한 부분은 별도로 표시하며 이전 날짜 메뉴를 재사용하지 않습니다."
+  "note": "Only a post with a verified KST publication date of today is shown. Unconfirmed channels are retried by the scheduled workflow; older menus are never reused."
 }
