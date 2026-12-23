@@ -126,12 +126,110 @@ def openrss_instagram_today(username):
                         "reason":f"{source_name} 공개 피드의 게시 날짜와 캡션/이미지 문구 확인"}
     return None
 
+def public_viewer_instagram_today(username):
+    """Try independent public-profile viewers without credentials; verify each post date."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except Exception:
+        return None
+    viewers = [
+        ("PicMany", f"https://picmany.com/{username}"),
+        ("Imginn", f"https://imginn.com/{username}"),
+        ("Pixnoy", f"https://www.pixnoy.com/profile/{username}/"),
+    ]
+    with sync_playwright() as p:
+        browser = None
+        try:
+            browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
+            context = browser.new_context(viewport={"width":1280,"height":1000},
+                user_agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36")
+            for label, profile_url in viewers:
+                page = context.new_page()
+                try:
+                    response = page.goto(profile_url, wait_until="domcontentloaded", timeout=25000)
+                    page.wait_for_timeout(1800)
+                    status = getattr(response, "status", None)
+                    if status and status >= 400:
+                        print(f"[{label}] {username}: HTTP {status}")
+                        page.close()
+                        continue
+                    links = page.locator("a[href]").evaluate_all(
+                        """els => [...new Set(els.map(a => a.href).filter(h =>
+                          /\\/(p|reel|tv|post|posts)\\//i.test(h)))].slice(0,25)""")
+                    print(f"[{label}] {username}: {len(links)} post candidates")
+                    for post_url in links:
+                        try:
+                            post = context.new_page()
+                            detail = post.goto(post_url, wait_until="domcontentloaded", timeout=20000)
+                            post.wait_for_timeout(900)
+                            if getattr(detail, "status", 200) >= 400:
+                                post.close(); continue
+                            date_values = post.locator(
+                                "time[datetime], meta[property='article:published_time'], meta[property='og:published_time']"
+                            ).evaluate_all("""els => els.map(e => e.getAttribute('datetime') ||
+                              e.getAttribute('content')).filter(Boolean)""")
+                            verified_date = None
+                            for value in date_values:
+                                verified_date = kst_date_from_iso(value)
+                                if verified_date:
+                                    break
+                            if verified_date != TODAY:
+                                post.close(); continue
+                            parts = []
+                            for selector in ["article", "main", "meta[property='og:description']",
+                                             "meta[name='description']"]:
+                                try:
+                                    node = post.locator(selector).first
+                                    if selector.startswith("meta"):
+                                        value = node.get_attribute("content", timeout=700)
+                                    else:
+                                        value = node.inner_text(timeout=1800)
+                                    if value: parts.append(value)
+                                except Exception:
+                                    pass
+                            try:
+                                parts.extend(post.locator("img[alt]").evaluate_all(
+                                    "els => els.map(e => e.alt).filter(Boolean)"))
+                            except Exception:
+                                pass
+                            menu = clean_text("\\n".join(parts))
+                            if len(menu) < 25:
+                                try:
+                                    img = post.locator("main img, article img").last
+                                    if img.is_visible(timeout=800):
+                                        menu = clean_text(menu + "\\n" + ocr_image(img.screenshot(timeout=4000)))
+                                except Exception:
+                                    pass
+                            post.close()
+                            if len(menu) >= 12:
+                                print(f"[{label}] {username}: today's post verified")
+                                return {"status":"confirmed","menu":menu[:1600],
+                                    "post_date":TODAY_ISO,
+                                    "reason":f"{label} 공개 게시물의 게시 시각과 캡션/이미지 문구 확인"}
+                        except Exception as exc:
+                            try: post.close()
+                            except Exception: pass
+                            print(f"[{label}] {username} post: {type(exc).__name__}")
+                except Exception as exc:
+                    print(f"[{label}] {username}: {type(exc).__name__}")
+                finally:
+                    try: page.close()
+                    except Exception: pass
+            return None
+        finally:
+            if browser:
+                try: browser.close()
+                except Exception: pass
+
 def instagram_today(url):
     username = url.rstrip("/").split("/")[-1]
     rss_result = openrss_instagram_today(username)
     if rss_result:
         print("[OpenRSS] " + username + ": today's post and menu text verified")
         return rss_result
+    viewer_result = public_viewer_instagram_today(username)
+    if viewer_result:
+        return viewer_result
     try:
         from playwright.sync_api import sync_playwright
     except Exception as e:
