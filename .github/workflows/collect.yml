@@ -30,6 +30,8 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install playwright
           python -m playwright install --with-deps chromium
+      - name: Validate collector syntax
+        run: python -m py_compile scripts/collect.py
       - name: Collect date-verified public posts
         run: python scripts/collect.py
       - name: Commit today's data
