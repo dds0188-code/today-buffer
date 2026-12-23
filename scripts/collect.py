@@ -120,14 +120,33 @@ def kakao_today():
     return {"status":"confirmed","menu":segment[:1400],"post_date":TODAY_ISO,"reason":"카카오 공개 게시물에서 오늘 날짜와 메뉴 문구 확인"}
 
 def main():
+    # Keep today's verified results; retry only channels that are still unknown.
+    data_path = "data/today.json"
+    previous = {}
+    try:
+        with open(data_path, encoding="utf-8") as f:
+            old = json.load(f)
+        if old.get("date") == TODAY_ISO:
+            previous = {item.get("id"): item for item in old.get("items", [])}
+    except (OSError, ValueError, TypeError):
+        previous = {}
+
     items=[]
     for channel in CHANNELS:
-        result = kakao_today() if channel["id"] == "mom" else instagram_today(channel["url"])
+        cached = previous.get(channel["id"], {})
+        if cached.get("status") == "confirmed" and cached.get("post_date") == TODAY_ISO and cached.get("menu"):
+            result = {k: cached.get(k) for k in ("status", "menu", "post_date", "reason")}
+            print(f"[SKIP] {channel['name']}: today's menu already verified")
+        else:
+            print(f"[CHECK] {channel['name']}: retrying today's public posts")
+            result = kakao_today() if channel["id"] == "mom" else instagram_today(channel["url"])
         items.append({"id":channel["id"],**result,"source_url":channel["url"]})
-    payload={"date":TODAY_ISO,"updated_at":NOW.isoformat(),"items":items,
-             "note":"Only posts whose date is verified as today are shown. Unknown is never replaced with an older menu."}
+
+    now = datetime.now(TZ)
+    payload={"date":TODAY_ISO,"updated_at":now.isoformat(),"items":items,
+             "note":"Only posts whose date is verified as today are shown. Unknown channels are retried by the scheduled workflow; older menus are never reused."}
     os.makedirs("data",exist_ok=True)
-    with open("data/today.json","w",encoding="utf-8") as f:
+    with open(data_path,"w",encoding="utf-8") as f:
         json.dump(payload,f,ensure_ascii=False,indent=2); f.write("\n")
     print(json.dumps(payload,ensure_ascii=False,indent=2))
 
