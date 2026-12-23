@@ -1,6 +1,6 @@
 {
   "date": "2026-12-23",
-  "updated_at": "2026-12-23T11:35:18.133578+09:00",
+  "updated_at": "2026-12-23T11:40:56.755573+09:00",
   "items": [
     {
       "id": "ace",
@@ -23,7 +23,7 @@
       "status": "unknown",
       "menu": null,
       "post_date": null,
-      "reason": "카카오 피드에서 오늘 게시물 제목은 보였지만 상세 메뉴 본문은 확인되지 않음",
+      "reason": "카카오 공개 게시물 열람 실패: TimeoutError",
       "source_url": "https://pf.kakao.com/_jceEn/posts"
     }
   ],
