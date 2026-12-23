@@ -1,14 +1,14 @@
 {
   "date": "2026-12-23",
-  "updated_at": "2026-12-23T13:00:00+09:00",
+  "updated_at": "2026-12-23T14:00:00+09:00",
   "items": [
     {
       "id": "ace",
-      "status": "unknown",
-      "menu": null,
-      "post_date": null,
-      "reason": "오늘 게시물의 날짜와 메뉴 내용을 공개 자료에서 확인하지 못함",
-      "source_url": "https://www.instagram.com/acekoreanbuffet/"
+      "status": "confirmed",
+      "menu": "폭찹 스테이크\n수제 야채튀김\n두부 & 참치김치볶음\n에그마요 샌드위치",
+      "post_date": "2026-12-23",
+      "reason": "개별 공개 게시물의 게시 시각(time)을 KST로 변환해 오늘 날짜 확인, 캡션에 명시된 메뉴 항목 확인",
+      "source_url": "https://www.instagram.com/acekoreanbuffet/p/DhRQk0cSiBS/"
     },
     {
       "id": "bab",
@@ -20,12 +20,12 @@
     },
     {
       "id": "mom",
-      "status": "unknown",
-      "menu": null,
-      "post_date": null,
-      "reason": "카카오 채널의 오늘 게시물 상세 메뉴 본문을 확인하지 못함",
-      "source_url": "https://pf.kakao.com/_jceEn"
+      "status": "confirmed",
+      "menu": "흑미&백미\n맑은미역국\n돼지갈비김치찜\n청파래오징어까스\n어묵잡채\n온두부&양념장\n건새우마늘쫑볶음\n콩나물무침\n그린샐러드/쑥갓D (마지막 글자 판독 불확실)\n깍두기\n탄산음료",
+      "post_date": "2026-12-23",
+      "reason": "카카오 오늘 게시물 상세 화면의 첨부 메뉴 이미지까지 확인. 12월23일 게시물임을 소식 목록과 제목으로 대조.",
+      "source_url": "https://pf.kakao.com/_jceEn/115704885"
     }
   ],
-  "note": "메뉴는 오늘 게시물에서 확인된 메뉴 카드의 인쇄 문구만 표시합니다. 날짜 또는 메뉴가 검증되지 않은 채널은 오늘 메뉴 확인 안 됨으로 표시하며 이전 날짜 메뉴를 재사용하지 않습니다."
+  "note": "오늘 날짜가 확인된 게시물의 캡션 또는 첨부 메뉴 카드에 표시된 내용만 사용합니다. 메뉴 글자가 불명확한 부분은 별도로 표시하며 이전 날짜 메뉴를 재사용하지 않습니다."
 }
