@@ -1,7 +1,8 @@
 name: Collect today's lunch menus
 on:
   schedule:
-    - cron: "30 0 * * *" # 09:30 Asia/Seoul
+    - cron: "*/10 0-2 * * *" # 09:00-11:50 Asia/Seoul, every 10 minutes
+    - cron: "0 3 * * *" # Final check at 12:00 Asia/Seoul
   workflow_dispatch:
   push:
     branches: [main]
