@@ -205,7 +205,10 @@ def main():
     items=[]
     for channel in CHANNELS:
         cached = previous.get(channel["id"], {})
-        if cached.get("status") == "confirmed" and cached.get("post_date") == TODAY_ISO and cached.get("menu"):
+        trusted_reason = ("개별 공개 게시물의 게시 시각(time)" if channel["platform"] == "instagram"
+                          else "카카오 오늘 게시물 상세 화면")
+        if (cached.get("status") == "confirmed" and cached.get("post_date") == TODAY_ISO
+                and cached.get("menu") and str(cached.get("reason", "")).startswith(trusted_reason)):
             result = {k: cached.get(k) for k in ("status", "menu", "post_date", "reason")}
             print(f"[SKIP] {channel['name']}: today's menu already verified")
         else:
