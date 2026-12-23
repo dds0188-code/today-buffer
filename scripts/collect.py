@@ -67,7 +67,13 @@ def instagram_today(profile_url):
                     loc=page.locator(selector).first
                     if loc.is_visible(timeout=1200): loc.click(timeout=1500); page.wait_for_timeout(800)
                 except Exception: pass
-            # Some localized prompt close controls are rendered as an X button.
+            # The mobile-web app prompt sometimes has an unlabeled X in the top-right corner.
+            try:
+                body_text=page.locator("body").inner_text(timeout=3000)
+                if "앱에서" in body_text or "Instagram 열기" in body_text:
+                    page.mouse.click(386, 92)
+                    page.wait_for_timeout(900)
+            except Exception: pass
             try:
                 dlg=page.locator('[role="dialog"]')
                 if dlg.count():
