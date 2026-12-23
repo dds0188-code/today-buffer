@@ -413,14 +413,22 @@ def kakao_today():
                         page.goto(post_url, wait_until="domcontentloaded", timeout=30000)
                         page.wait_for_timeout(1800)
                     body = clean_text(page.locator("body").inner_text(timeout=4000))
-                    title_re = rf"0?{TODAY.month}월\s*0?{TODAY.day}일[^\n]{{0,35}}오늘의\s*메뉴"
-                    title_match = re.search(title_re, body)
+                    meta_title = ""
+                    try:
+                        meta_title = page.locator("meta[property='og:title']").get_attribute("content") or ""
+                    except Exception:
+                        pass
+                    evidence = body + "\\n" + meta_title
+                    title_re = rf"0?{TODAY.month}월\\s*0?{TODAY.day}일[^\\n]{{0,35}}오늘의\\s*메뉴"
+                    title_match = re.search(title_re, evidence)
                     if not title_match:
-                        title_re = rf"{TODAY.year}[.년/-]\s*0?{TODAY.month}[.월/-]\s*0?{TODAY.day}(?:일)?"
-                        title_match = re.search(title_re, body)
+                        title_re = rf"{TODAY.year}[.년/-]\\s*0?{TODAY.month}[.월/-]\\s*0?{TODAY.day}(?:일)?"
+                        title_match = re.search(title_re, evidence)
                     if not title_match:
                         continue
-                    content = body[title_match.end():]
+                    # Detail body can be blocked while OG metadata still proves
+                    # the post title/date and exposes its public menu image.
+                    content = body[title_match.end():] if title_match.group(0) in body else ""
                     content = re.split(r"(?:0?\d{1,2}월\s*0?\d{1,2}일[^\n]*오늘의\s*메뉴|20\d{2}[.년/-]\s*\d{1,2}[.월/-]\s*\d{1,2})", content)[0]
                     content = re.sub(r"(좋아요|댓글|채널추가|채널 추가|친구\s*\d+|채팅방|본문 바로가기|메뉴 바로가기)", " ", content)
                     content = clean_text(content)
