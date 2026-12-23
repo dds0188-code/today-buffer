@@ -52,7 +52,42 @@ def instagram_today(url):
             browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
             page = browser.new_page(viewport={"width":412,"height":915}, device_scale_factor=1)
             response = page.goto(url, wait_until="domcontentloaded", timeout=45000)
-            page.wait_for_timeout(5000)
+            page.wait_for_timeout(3500)
+            # Prefer Instagram's public profile JSON when available; it exposes exact
+            # publication timestamps and captions more reliably than visible grid tiles.
+            username = url.rstrip("/").split("/")[-1]
+            try:
+                api_url = f"https://www.instagram.com/api/v1/users/web_profile_info/?username={username}"
+                api_response = page.request.get(api_url, headers={
+                    "x-ig-app-id":"936619743392459",
+                    "User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+                    "Referer":url
+                }, timeout=12000)
+                if api_response.ok:
+                    payload = api_response.json()
+                    user = (payload.get("data") or {}).get("user") or {}
+                    edges = ((user.get("edge_owner_to_timeline_media") or {}).get("edges") or [])
+                    for edge in edges[:18]:
+                        node = edge.get("node") or {}
+                        published = datetime.fromtimestamp(int(node.get("taken_at_timestamp",0)), TZ).date() if node.get("taken_at_timestamp") else None
+                        if published != TODAY:
+                            continue
+                        caption_edges = ((node.get("edge_media_to_caption") or {}).get("edges") or [])
+                        caption = caption_edges[0].get("node",{}).get("text","") if caption_edges else ""
+                        alt = node.get("accessibility_caption","")
+                        menu = clean_text(caption+"\\n"+alt)
+                        if len(menu) < 12 and node.get("display_url"):
+                            try:
+                                image_response = page.request.get(node["display_url"], timeout=12000)
+                                if image_response.ok:
+                                    menu = clean_text(menu+"\\n"+ocr_image(image_response.body()))
+                            except Exception:
+                                pass
+                        if len(menu) >= 8:
+                            return {"status":"confirmed","menu":menu[:1600],"post_date":TODAY_ISO,
+                                    "reason":"Instagram 공개 프로필 데이터의 게시 타임스탬프와 캡션/이미지 확인"}
+            except Exception:
+                pass
             # Dismiss Instagram's app-install prompt where possible.
             for selector in ['[role="dialog"] button[aria-label="Close"]',
                              'button[aria-label="Close"]',
