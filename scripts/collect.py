@@ -41,7 +41,64 @@ def clean_text(value):
     value = re.sub(r"\n[ \t]*\n+", "\n", value)
     return value.strip()
 
+def openrss_instagram_today(username):
+    """Try OpenRSS as an independent public-feed source; never trust undated items."""
+    import urllib.request, xml.etree.ElementTree as ET
+    from email.utils import parsedate_to_datetime
+    from html.parser import HTMLParser
+    class TextExtractor(HTMLParser):
+        def __init__(self):
+            super().__init__(); self.parts=[]
+        def handle_data(self, data):
+            if data and data.strip(): self.parts.append(data.strip())
+    feed_url = "https://openrss.org/feed/www.instagram.com/" + username
+    request = urllib.request.Request(feed_url, headers={"User-Agent":"Mozilla/5.0 (compatible; TodayBuffer/1.0)"})
+    try:
+        with urllib.request.urlopen(request, timeout=18) as response: raw=response.read(2500000)
+        root=ET.fromstring(raw)
+    except Exception as exc:
+        print("[OpenRSS] " + username + ": unavailable (" + type(exc).__name__ + ")")
+        return None
+    def local(tag): return tag.rsplit("}",1)[-1].lower()
+    for item in [e for e in root.iter() if local(e.tag) in ("item","entry")][:20]:
+        fields={}; image_urls=[]
+        for node in item.iter():
+            name=local(node.tag); value=(node.text or "").strip()
+            if value and name not in fields: fields[name]=value
+            if name in ("enclosure","content","thumbnail") and node.attrib.get("url"): image_urls.append(node.attrib["url"])
+            if name == "link" and node.attrib.get("href") and node.attrib.get("type","").startswith("image/"): image_urls.append(node.attrib["href"])
+        raw_date=fields.get("pubdate") or fields.get("published") or fields.get("updated") or fields.get("date")
+        post_date=None
+        if raw_date:
+            try:
+                dt=parsedate_to_datetime(raw_date)
+                if dt.tzinfo is None: dt=dt.replace(tzinfo=TZ)
+                post_date=dt.astimezone(TZ).date()
+            except Exception: post_date=kst_date_from_iso(raw_date)
+        if post_date != TODAY: continue
+        text_fields=[fields.get(k,"") for k in ("title","description","encoded","summary","content")]
+        extractor=TextExtractor()
+        try:
+            extractor.feed("\\n".join(text_fields)); menu=clean_text("\\n".join(extractor.parts))
+        except Exception: menu=clean_text(" ".join(text_fields))
+        if len(menu)<18:
+            for image_url in image_urls[:4]:
+                try:
+                    req=urllib.request.Request(image_url,headers={"User-Agent":"Mozilla/5.0"})
+                    with urllib.request.urlopen(req,timeout=12) as img: image_data=img.read(8000000)
+                    menu=clean_text(menu+"\\n"+ocr_image(image_data))
+                    if len(menu)>=18: break
+                except Exception: continue
+        if len(menu)>=18:
+            return {"status":"confirmed","menu":menu[:1600],"post_date":TODAY_ISO,"reason":"OpenRSS 공개 피드의 게시 날짜와 캡션/이미지 문구 확인"}
+    return None
+
 def instagram_today(url):
+    username = url.rstrip("/").split("/")[-1]
+    rss_result = openrss_instagram_today(username)
+    if rss_result:
+        print("[OpenRSS] " + username + ": today's post and menu text verified")
+        return rss_result
     try:
         from playwright.sync_api import sync_playwright
     except Exception as e:
