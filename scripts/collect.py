@@ -79,14 +79,14 @@ def openrss_instagram_today(username):
         text_fields=[fields.get(k,"") for k in ("title","description","encoded","summary","content")]
         extractor=TextExtractor()
         try:
-            extractor.feed("\\n".join(text_fields)); menu=clean_text("\\n".join(extractor.parts))
+            extractor.feed("\n".join(text_fields)); menu=clean_text("\n".join(extractor.parts))
         except Exception: menu=clean_text(" ".join(text_fields))
         if len(menu)<18:
             for image_url in image_urls[:4]:
                 try:
                     req=urllib.request.Request(image_url,headers={"User-Agent":"Mozilla/5.0"})
                     with urllib.request.urlopen(req,timeout=12) as img: image_data=img.read(8000000)
-                    menu=clean_text(menu+"\\n"+ocr_image(image_data))
+                    menu=clean_text(menu+"\n"+ocr_image(image_data))
                     if len(menu)>=18: break
                 except Exception: continue
         if len(menu)>=18:
@@ -132,12 +132,12 @@ def instagram_today(url):
                         caption_edges = ((node.get("edge_media_to_caption") or {}).get("edges") or [])
                         caption = caption_edges[0].get("node",{}).get("text","") if caption_edges else ""
                         alt = node.get("accessibility_caption","")
-                        menu = clean_text(caption+"\\n"+alt)
+                        menu = clean_text(caption+"\n"+alt)
                         if len(menu) < 12 and node.get("display_url"):
                             try:
                                 image_response = page.request.get(node["display_url"], timeout=12000)
                                 if image_response.ok:
-                                    menu = clean_text(menu+"\\n"+ocr_image(image_response.body()))
+                                    menu = clean_text(menu+"\n"+ocr_image(image_response.body()))
                             except Exception:
                                 pass
                         if len(menu) >= 8:
