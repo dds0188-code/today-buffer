@@ -264,13 +264,29 @@ def instagram_today(url):
                         caption = caption_edges[0].get("node",{}).get("text","") if caption_edges else ""
                         alt = node.get("accessibility_caption","")
                         menu = clean_text(caption+"\n"+alt)
-                        if len(menu) < 12 and node.get("display_url"):
+                        # Carousel posts often put the menu card on the final slide.
+                        # Inspect every public image in upload order, not just display_url.
+                        image_urls = []
+                        if node.get("display_url"):
+                            image_urls.append(node["display_url"])
+                        sidecar = node.get("edge_sidecar_to_children") or {}
+                        for child_edge in (sidecar.get("edges") or []):
+                            child = child_edge.get("node") or {}
+                            image_url = child.get("display_url") or child.get("thumbnail_src")
+                            if image_url and image_url not in image_urls:
+                                image_urls.append(image_url)
+                        ocr_parts = []
+                        for image_url in image_urls[:20]:
                             try:
-                                image_response = page.request.get(node["display_url"], timeout=12000)
+                                image_response = page.request.get(image_url, timeout=12000)
                                 if image_response.ok:
-                                    menu = clean_text(menu+"\n"+ocr_image(image_response.body()))
+                                    text_on_image = clean_text(ocr_image(image_response.body()))
+                                    if text_on_image:
+                                        ocr_parts.append(text_on_image)
                             except Exception:
-                                pass
+                                continue
+                        if ocr_parts:
+                            menu = clean_text(menu+"\\n"+"\\n".join(ocr_parts))
                         if len(menu) >= 8:
                             return {"status":"confirmed","menu":menu[:1600],"post_date":TODAY_ISO,
                                     "reason":"Instagram 공개 프로필 데이터의 게시 타임스탬프와 캡션/이미지 확인"}
