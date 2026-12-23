@@ -1,13 +1,13 @@
 {
   "date": "2026-12-23",
-  "updated_at": "2026-12-23T11:00:49.499696+09:00",
+  "updated_at": "2026-12-23T11:17:16.825656+09:00",
   "items": [
     {
       "id": "ace",
       "status": "unknown",
       "menu": null,
       "post_date": null,
-      "reason": "공개 프로필에서 오늘 날짜가 확인된 메뉴 타일을 찾지 못함",
+      "reason": "Instagram 공개 프로필에서 게시물 링크를 가져오지 못함(로그인/앱 안내 또는 접근 제한 가능)",
       "source_url": "https://www.instagram.com/acekoreanbuffet/"
     },
     {
@@ -15,17 +15,17 @@
       "status": "unknown",
       "menu": null,
       "post_date": null,
-      "reason": "공개 프로필에서 오늘 날짜가 확인된 메뉴 타일을 찾지 못함",
+      "reason": "Instagram 공개 프로필에서 게시물 링크를 가져오지 못함(로그인/앱 안내 또는 접근 제한 가능)",
       "source_url": "https://www.instagram.com/bab_pro_/"
     },
     {
       "id": "mom",
-      "status": "unknown",
-      "menu": null,
-      "post_date": null,
-      "reason": "카카오 공개 페이지에서 오늘 날짜 게시물을 찾지 못함",
+      "status": "confirmed",
+      "menu": "본문 바로가기메뉴 바로가기\n카카오톡 채널\n엄마의부엌\n공식채널\n더보기\n포스트 본문영역\n채널홈 QR 코드\n엄마의부엌\n채널홈을 폰으로\n접속해보세요.\n채널 추가\n소식 415\n12월23일 수요일 오늘의메뉴\n2시간 전\n좋아요\n댓글\n3\n12월22일 화요일 오늘의메뉴\n하루 전\n좋아요\n댓글\n6\n프로필\n엄마의부엌\n공식채널\n친구 742\n채팅방\n채널추가 후\n12월21일 월요일 오늘의메뉴\n2일 전\n좋아요\n댓글\n3\n12월18일 금요일 오늘의메뉴\n5일 전\n좋아요\n댓글\n4\n12월17일 목요일 오늘의메뉴\n6일 전\n좋아요\n댓글\n4\n12월16일 수요일 오늘의메뉴\n7일 전\n좋아요\n댓글\n2\n12월15일 화요일 오늘의메뉴\n2026.12.14.\n좋아요\n댓글\n1\n12월14일 월요일 오늘의메뉴\n2026.12.14.\n좋아요\n댓글\n3\n12월11일 금요일 오늘의메뉴\n2026.12.10.\n좋아요\n댓글\n4\n12월10일 목요일 오늘의메뉴\n2026.12.09.\n좋아요\n댓글\n3\n12월9일 수요일 오늘의메뉴\n2026.12.08.\n좋아요\n댓글\n1\n12월8일 오늘의메뉴\n2026.12.08.\n좋아요\n댓글\n1\n12월7일 월요일 오늘의메뉴\n2026.12.07.\n좋아요\n댓글\n3\n12월4일 금요일 오늘의메뉴\n2026.12.04.\n좋아요\n댓글\n1\n12월3일 목요일 오늘의메뉴\n2026.12.02.\n좋아요\n댓글\n4\n12월2일 수요일 오늘의메뉴\n2026.12.01.\n좋아요\n댓글\n5\n12월1일 화요일 오늘의메뉴\n2026.11.30.\n좋아요\n댓글\n3\n11월30일 월요일 오늘의메뉴\n2026.11.29.\n좋아요\n댓글\n2\n11월27일 금요일 오늘의메뉴\n2026.11.27.\n좋아요\n댓글\n3\n11월26일 목요일 오늘의메뉴\n2026.11.26.\n좋아요\n댓글\n1\n이 정보는 채널 운영자가 등록한 정보입니다.",
+      "post_date": "2026-12-23",
+      "reason": "카카오 공개 페이지에서 오늘 게시일과 해당 게시물 메뉴 본문 확인",
       "source_url": "https://pf.kakao.com/_jceEn/posts"
     }
   ],
-  "note": "Only posts whose date is verified as today are shown. Unknown channels are retried by the scheduled workflow; older menus are never reused."
+  "note": "Only a post with a verified KST publication date of today is shown. Unconfirmed channels are retried by the scheduled workflow; older menus are never reused."
 }
