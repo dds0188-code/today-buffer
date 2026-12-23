@@ -461,7 +461,38 @@ def kakao_today():
             try: browser.close()
             except Exception: pass
 
+def is_korean_public_holiday():
+    """Check Korea's public-holiday calendar, including substitute/specially designated holidays."""
+    import urllib.request
+    # Prefer the live public-holiday dataset so newly designated temporary holidays
+    # can be picked up without waiting for a local package release.
+    try:
+        req = urllib.request.Request(
+            f"https://date.nager.at/api/v3/PublicHolidays/{TODAY.year}/KR",
+            headers={"User-Agent": "TodayBuffer/1.0"})
+        with urllib.request.urlopen(req, timeout=8) as response:
+            holidays = json.loads(response.read().decode("utf-8"))
+        if any(item.get("date") == TODAY_ISO for item in holidays):
+            print(f"[HOLIDAY] {TODAY_ISO}: Korea public holiday; collection skipped")
+            return True
+        return False
+    except Exception as exc:
+        print(f"[HOLIDAY] live calendar unavailable: {type(exc).__name__}; using holidays package")
+    try:
+        import holidays as holiday_lib
+        calendar = holiday_lib.country_holidays("KR", years=[TODAY.year], observed=True)
+        if TODAY in calendar:
+            print(f"[HOLIDAY] {TODAY_ISO}: {calendar.get(TODAY)}; collection skipped")
+            return True
+        return False
+    except Exception as exc:
+        # Fail closed rather than accidentally collecting on a holiday when
+        # the holiday calendar cannot be checked.
+        raise RuntimeError("한국 공휴일 달력을 확인할 수 없어 오늘 수집을 안전하게 건너뜁니다") from exc
+
 def main():
+    if is_korean_public_holiday():
+        return
     data_path = "data/today.json"
     previous = {}
     try:
