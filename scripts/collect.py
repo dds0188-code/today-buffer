@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect only publicly visible lunch posts whose publication date is verified as today (KST)."""
+"""Collect only publicly visible lunch posts whose publication date is verified as today (KST). Kakao menu cards use public og:image OCR."""
 import json, os, re, subprocess
 from datetime import datetime
 from zoneinfo import ZoneInfo
