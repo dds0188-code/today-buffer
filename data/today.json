@@ -1,13 +1,13 @@
 {
   "date": "2026-12-24",
-  "updated_at": "2026-12-24T09:31:22.510154+09:00",
+  "updated_at": "2026-12-24T09:36:01.079622+09:00",
   "items": [
     {
       "id": "ace",
       "status": "unknown",
       "menu": null,
       "post_date": null,
-      "reason": "Instagram 공개 프로필에서 게시물 링크를 가져오지 못함(로그인/앱 안내 또는 접근 제한 가능)",
+      "reason": "Instagram 공개 프로필 HTTP 429; 게시물 링크를 가져오지 못함",
       "source_url": "https://www.instagram.com/acekoreanbuffet/"
     },
     {
@@ -15,7 +15,7 @@
       "status": "unknown",
       "menu": null,
       "post_date": null,
-      "reason": "Instagram 공개 프로필에서 게시물 링크를 가져오지 못함(로그인/앱 안내 또는 접근 제한 가능)",
+      "reason": "Instagram 공개 프로필 HTTP 429; 게시물 링크를 가져오지 못함",
       "source_url": "https://www.instagram.com/bab_pro_/"
     },
     {
@@ -24,7 +24,7 @@
       "menu": null,
       "post_date": null,
       "reason": "카카오 피드에서 오늘 게시물 제목은 보였지만 상세 메뉴 본문은 확인되지 않음",
-      "source_url": "https://pf.kakao.com/_jceEn/posts"
+      "source_url": "https://pf.kakao.com/_jceEn"
     }
   ],
   "note": "Only a post with a verified KST publication date of today is shown. Unconfirmed channels are retried by the scheduled workflow; older menus are never reused."
