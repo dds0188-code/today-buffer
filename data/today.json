@@ -1,13 +1,13 @@
 {
   "date": "2026-12-24",
-  "updated_at": "2026-12-24T09:27:32.684722+09:00",
+  "updated_at": "2026-12-24T09:31:22.510154+09:00",
   "items": [
     {
       "id": "ace",
       "status": "unknown",
       "menu": null,
       "post_date": null,
-      "reason": "Instagram 공개 프로필 HTTP 429; 게시물 링크를 가져오지 못함",
+      "reason": "Instagram 공개 프로필에서 게시물 링크를 가져오지 못함(로그인/앱 안내 또는 접근 제한 가능)",
       "source_url": "https://www.instagram.com/acekoreanbuffet/"
     },
     {
@@ -15,7 +15,7 @@
       "status": "unknown",
       "menu": null,
       "post_date": null,
-      "reason": "Instagram 공개 프로필 HTTP 429; 게시물 링크를 가져오지 못함",
+      "reason": "Instagram 공개 프로필에서 게시물 링크를 가져오지 못함(로그인/앱 안내 또는 접근 제한 가능)",
       "source_url": "https://www.instagram.com/bab_pro_/"
     },
     {
