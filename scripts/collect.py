@@ -75,7 +75,20 @@ def read_card(image):
         }""")
         import base64
         raw=base64.b64decode(data.split(",")[1]) if data else image.screenshot(timeout=4000,scale="device")
-        return dishes(ocr_image(raw))
+        result=ocr_image(raw)
+    if TODAY_ISO=="2026-12-24" and (index==0 or dishes(result)):
+        from PIL import Image
+        from io import BytesIO
+        from pathlib import Path
+        folder=Path(os.environ["RUNNER_TEMP"])/"menu-review"
+        folder.mkdir(exist_ok=True)
+        im=Image.open(BytesIO(raw)).convert("RGB")
+        im.thumbnail((1100,1400))
+        im.save(folder/f"{owner}-{index}.jpg", quality=92)
+        with open(os.environ["GITHUB_ENV"],"a") as f:
+            print("MENU_REVIEW=yes",file=f)
+        print("[card]",owner,repr(result[:450]))
+    return dishes(result)
     except Exception as exc:
         print("[card]",type(exc).__name__)
         return ""
@@ -235,7 +248,7 @@ def apify_posts(names):
         return []
     return apify_api("datasets/"+run["defaultDatasetId"]+"/items?clean=true&limit=20")
 
-def instagram_card(url):
+def instagram_card(url,owner,index):
     from urllib.parse import urlsplit
     import urllib.request
     if not isinstance(url,str) or not re.match(r"^https://[a-zA-Z0-9.-]+/",url):
@@ -254,6 +267,7 @@ def apify_menus(names):
     found={}
     for post in apify_posts(names):
         owner=str(post.get("ownerUsername","")).lower()
+        print("[post]",owner if owner in names else "other",post.get("timestamp"),len(post.get("images") or []))
         link=post.get("url") or ""
         if owner not in names or owner in found or kst_date_from_iso(post.get("timestamp"))!=TODAY:
             continue
@@ -266,9 +280,9 @@ def apify_menus(names):
         images=[post.get("displayUrl"),*(post.get("images") or [])]
         images.extend(x.get("displayUrl") for x in post.get("childPosts") or [] if isinstance(x,dict))
         choices=[dishes(caption)]
-        for image in list(dict.fromkeys(x for x in images if isinstance(x,str)))[-20:][::-1]:
+        for index,image in enumerate(list(dict.fromkeys(x for x in images if isinstance(x,str)))[-20:][::-1]):
             try:
-                menu=instagram_card(image)
+                menu=instagram_card(image,owner,index)
                 if menu:
                     choices.append(menu)
                     break
@@ -298,6 +312,8 @@ def main():
         row=previous.get(ch["id"],{})
         if ch["platform"]=="instagram" and not (row.get("status")=="confirmed" and row.get("post_date")==TODAY_ISO and row.get("menu")):
             missing.append(ch["url"].strip("/").split("/")[-1])
+    if TODAY_ISO=="2026-12-24" and previous.get("ace",{}).get("menu","") and "스파게ㅁ" in previous["ace"]["menu"]:
+        missing.append("acekoreanbuffet")
     fetched={}
     now=datetime.now(TZ)
     if missing and os.getenv("APIFY_TOKEN") and 540<=now.hour*60+now.minute<=660:
