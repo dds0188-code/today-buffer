@@ -201,6 +201,85 @@ def is_korean_public_holiday():
         # the holiday calendar cannot be checked.
         raise RuntimeError("한국 공휴일 달력을 확인할 수 없어 오늘 수집을 안전하게 건너뜁니다") from exc
 
+import urllib.request
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+def apify_api(path, payload=None):
+    req = urllib.request.Request("https://api.apify.com/v2/" + path,
+        data=json.dumps(payload).encode() if payload is not None else None,
+        headers={"Authorization":"Bearer " + os.environ["APIFY_TOKEN"],
+                 "Content-Type":"application/json"})
+    with urllib.request.build_opener(NoRedirect).open(req, timeout=90) as response:
+        return json.loads(response.read(8000000))
+
+def apify_posts(names):
+    limits = apify_api("users/me/limits")["data"]
+    used = float(limits["current"]["monthlyUsageUsd"])
+    ceiling = min(4.0, float(limits["limits"]["maxMonthlyUsageUsd"]))
+    if not 0 <= used <= ceiling - 0.02:
+        print("[Apify] monthly budget guard")
+        return []
+    print("[Apify] requested profiles:", len(names))
+    run = apify_api("actors/themineworks~instagram-post-scraper/runs?maxTotalChargeUsd=0.02&timeout=120&waitForFinish=60",
+                    {"usernames":names, "skipPinned":False, "newerThan":"1 day",
+                     "maxPostsPerProfile":10})["data"]
+    for _ in range(3):
+        if run["status"] not in ("READY","RUNNING"):
+            break
+        run = apify_api("actor-runs/"+run["id"]+"?waitForFinish=30")["data"]
+    if run["status"] != "SUCCEEDED":
+        print("[Apify] incomplete run")
+        return []
+    return apify_api("datasets/"+run["defaultDatasetId"]+"/items?clean=true&limit=20")
+
+def instagram_card(url):
+    from urllib.parse import urlsplit
+    import urllib.request
+    if not isinstance(url,str) or not re.match(r"^https://[a-zA-Z0-9.-]+/",url):
+        return ""
+    parsed=urlsplit(url)
+    if parsed.scheme!="https" or not (parsed.hostname or "").endswith((".cdninstagram.com",".fbcdn.net")):
+        return ""
+    opener=urllib.request.build_opener(NoRedirect())
+    with opener.open(url,timeout=8) as resp:
+        raw=resp.read(8000001)
+        if len(raw)>8000000 or not resp.headers.get_content_type().startswith("image/"):
+            return ""
+    return dishes(ocr_image(raw))
+
+def apify_menus(names):
+    found={}
+    for post in apify_posts(names):
+        owner=str(post.get("ownerUsername","")).lower()
+        link=post.get("url") or ""
+        if owner not in names or owner in found or kst_date_from_iso(post.get("timestamp"))!=TODAY:
+            continue
+        if not re.fullmatch(rf"https://(?:www\.)?instagram\.com/(?:{owner}/)?(?:p|reel)/[\w-]+/?",link):
+            continue
+        caption=clean_text(post.get("caption") or "")
+        if any((int(m),int(d))!=(TODAY.month,TODAY.day)
+               for m,d in re.findall(r"(\d{1,2})\s*월\s*(\d{1,2})\s*일",caption)):
+            continue
+        images=[post.get("displayUrl"),*(post.get("images") or [])]
+        images.extend(x.get("displayUrl") for x in post.get("childPosts") or [] if isinstance(x,dict))
+        choices=[dishes(caption)]
+        for image in list(dict.fromkeys(x for x in images if isinstance(x,str)))[-20:][::-1]:
+            try:
+                menu=instagram_card(image)
+                if menu:
+                    choices.append(menu)
+                    break
+            except Exception as exc:
+                print("[Apify] image",type(exc).__name__)
+        menu=max(choices,key=lambda x:len(x.splitlines()))
+        if menu:
+            found[owner]=dict(status="confirmed",post_date=TODAY_ISO,source_url=link,
+                              menu=menu,reason="Instagram 당일 공개 게시물의 메뉴 확인")
+    return found
+
 def main():
     if TODAY.weekday()>=5 or is_korean_public_holiday():
         return
@@ -214,6 +293,20 @@ def main():
     except (OSError, ValueError, TypeError):
         previous = {}
 
+    missing=[]
+    for ch in CHANNELS:
+        row=previous.get(ch["id"],{})
+        if ch["platform"]=="instagram" and not (row.get("status")=="confirmed" and row.get("post_date")==TODAY_ISO and row.get("menu")):
+            missing.append(ch["url"].strip("/").split("/")[-1])
+    fetched={}
+    now=datetime.now(TZ)
+    if missing and os.getenv("APIFY_TOKEN") and 540<=now.hour*60+now.minute<=660:
+        try:
+            fetched=apify_menus(missing)
+        except Exception as exc:
+            print("::warning::Apify",type(exc).__name__,getattr(exc,"code",""))
+    elif missing:
+        print("[Apify] no token or outside collection window")
     items=[]
     for channel in CHANNELS:
         cached = previous.get(channel["id"], {})
@@ -224,7 +317,7 @@ def main():
         else:
             print(f"[CHECK] {channel['name']}: checking individual public posts")
             try:
-                result = kakao_today() if channel["id"] == "mom" else instagram_today(channel["url"])
+                result = kakao_today() if channel["id"] == "mom" else (fetched.get(channel["url"].strip("/").split("/")[-1]) or instagram_today(channel["url"]))
             except Exception as exc:
                 print(channel["id"],type(exc).__name__,str(exc)[:180])
                 result = unknown("공식 게시물 확인 지연 · "+type(exc).__name__)
