@@ -10,7 +10,7 @@ TODAY_ISO = TODAY.isoformat()
 CHANNELS = [
     {"id":"ace","name":"에이스한식뷔페","url":"https://www.instagram.com/acekoreanbuffet/","platform":"instagram"},
     {"id":"bab","name":"밥프로","url":"https://www.instagram.com/bab_pro_/","platform":"instagram"},
-    {"id":"mom","name":"엄마의부엌","url":"https://pf.kakao.com/_jceEn/posts","platform":"kakao"},
+    {"id":"mom","name":"엄마의부엌","url":"https://pf.kakao.com/_jceEn","platform":"kakao"},
 ]
 
 def unknown(reason):
@@ -298,7 +298,21 @@ def instagram_today(url):
             browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
             page = browser.new_page(viewport={"width":412,"height":915}, device_scale_factor=1)
             response = page.goto(url, wait_until="domcontentloaded", timeout=45000)
-            page.wait_for_timeout(3500)
+            page.wait_for_timeout(1800)
+            # Close Instagram's public-view login/app prompt when a visible X/close control exists.
+            try:
+                page.evaluate("""() => {
+                  const visible = e => !!(e && (e.offsetWidth || e.offsetHeight || e.getClientRects().length));
+                  const dialogs = [...document.querySelectorAll('[role="dialog"]')].filter(visible);
+                  const candidates = [...document.querySelectorAll('button,[role="button"],svg[aria-label]')].filter(visible);
+                  const close = candidates.find(e => /close|닫기|취소|not now|나중에/i.test(
+                    [e.getAttribute('aria-label'), e.getAttribute('title'), e.innerText].filter(Boolean).join(' ')
+                  )) || dialogs.flatMap(d => [...d.querySelectorAll('button,[role="button"],svg[aria-label]')]).find(visible);
+                  if (close) close.click();
+                }""")
+                page.wait_for_timeout(800)
+            except Exception:
+                pass
             # Prefer Instagram's public profile JSON when available; it exposes exact
             # publication timestamps and captions more reliably than visible grid tiles.
             username = url.rstrip("/").split("/")[-1]
@@ -433,7 +447,7 @@ def instagram_today(url):
             except Exception: pass
 
 def kakao_today():
-    url = "https://pf.kakao.com/_jceEn/posts"
+    url = "https://pf.kakao.com/_jceEn"
     browser = None
     try:
         from playwright.sync_api import sync_playwright
@@ -442,6 +456,17 @@ def kakao_today():
             page = browser.new_page(viewport={"width":1280,"height":1000})
             response = page.goto(url, wait_until="domcontentloaded", timeout=40000)
             page.wait_for_timeout(3500)
+            # Open the channel's public posts list from its landing page.
+            try:
+                posts_link = page.locator('a[href*="/posts"]').first
+                if posts_link.is_visible(timeout=1200):
+                    posts_href = posts_link.get_attribute("href")
+                    if posts_href:
+                        page.goto(posts_href if posts_href.startswith("http") else "https://pf.kakao.com" + posts_href,
+                                   wait_until="domcontentloaded", timeout=20000)
+                        page.wait_for_timeout(1800)
+            except Exception:
+                pass
             anchors = page.locator("a").evaluate_all(
                 "(els) => els.map(a => ({href:a.href, text:(a.innerText || a.getAttribute('aria-label') || '').trim()})).filter(x => x.href && x.text)")
             target_links = []
