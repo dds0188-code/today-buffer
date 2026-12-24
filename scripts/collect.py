@@ -252,7 +252,7 @@ def apify_api(path, payload=None):
         raise
 
 def apify_posts(names, provider="official"):
-    cap = 0.02 if provider == "official" else 0.01
+    cap = 0.01
     limits = apify_api("users/me/limits")["data"]
     used = float(limits["current"]["monthlyUsageUsd"])
     ceiling = min(4.0, float(limits["limits"]["maxMonthlyUsageUsd"]))
@@ -264,7 +264,7 @@ def apify_posts(names, provider="official"):
     if provider == "official":
         actor = "apify~instagram-post-scraper"
         payload = {"username": names, "resultsLimit": 3, "skipPinnedPosts": True,
-                   "onlyPostsNewerThan": midnight.isoformat(), "dataDetailLevel":"basicData",
+                   "onlyPostsNewerThan": midnight.strftime("%Y-%m-%dT%H:%M:%SZ"), "dataDetailLevel":"detailedData",
                    "includeMusicData":False}
     else:
         actor = "themineworks~instagram-post-scraper"
