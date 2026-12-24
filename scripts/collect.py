@@ -241,27 +241,39 @@ def apify_api(path, payload=None):
     with urllib.request.build_opener(NoRedirect).open(req, timeout=90) as response:
         return json.loads(response.read(8000000))
 
-def apify_posts(names):
+def apify_posts(names, provider="official"):
+    cap = 0.01
     limits = apify_api("users/me/limits")["data"]
     used = float(limits["current"]["monthlyUsageUsd"])
     ceiling = min(4.0, float(limits["limits"]["maxMonthlyUsageUsd"]))
-    if not 0 <= used <= ceiling - 0.02:
+    if not 0 <= used <= ceiling - cap:
         print("[Apify] monthly budget guard")
         return []
-    print("[Apify] requested profiles:", len(names))
-    run = apify_api("actors/themineworks~instagram-post-scraper/runs?maxTotalChargeUsd=0.02&timeout=120&waitForFinish=60",
-                    {"usernames":names, "skipPinned":False, "newerThan":"1 day",
-                     "maxPostsPerProfile":10})["data"]
+    from datetime import timezone
+    midnight = datetime.combine(TODAY, datetime.min.time(), tzinfo=TZ).astimezone(timezone.utc)
+    if provider == "official":
+        actor = "apify~instagram-post-scraper"
+        payload = {"username": names, "resultsLimit": 3, "skipPinnedPosts": True,
+                   "onlyPostsNewerThan": midnight.isoformat(), "dataDetailLevel":"detailedData",
+                   "includeMusicData":False}
+    else:
+        actor = "themineworks~instagram-post-scraper"
+        payload = {"usernames":names, "skipPinned":True, "newerThan":str(midnight.date()),
+                   "maxPostsPerProfile":10}
+    print("[Apify]", provider, "requested", names, "cutoff", midnight.isoformat())
+    run = apify_api("actors/"+actor+"/runs?maxTotalChargeUsd=0.01&timeout=120&waitForFinish=60", payload)["data"]
     for _ in range(3):
         if run["status"] not in ("READY","RUNNING"):
             break
         run = apify_api("actor-runs/"+run["id"]+"?waitForFinish=30")["data"]
     if run["status"] != "SUCCEEDED":
-        print("[Apify] incomplete run")
+        print("[Apify]", provider, run["status"])
         return []
-    return apify_api("datasets/"+run["defaultDatasetId"]+"/items?clean=true&limit=20")
+    posts = apify_api("datasets/"+run["defaultDatasetId"]+"/items?clean=true&limit=20")
+    print("[Apify]", provider, "rows", len(posts))
+    return posts
 
-def instagram_card(url):
+def instagram_card(url, review_name=None):
     from urllib.parse import urlsplit
     import urllib.request
     if not isinstance(url,str) or not re.match(r"^https://[a-zA-Z0-9.-]+/",url):
@@ -274,13 +286,23 @@ def instagram_card(url):
         raw=resp.read(8000001)
         if len(raw)>8000000 or not resp.headers.get_content_type().startswith("image/"):
             return ""
-    return menu_ocr(raw)
+    menu = menu_ocr(raw)
+    if review_name and os.getenv("RUNNER_TEMP"):
+        from PIL import Image
+        from io import BytesIO
+        from pathlib import Path
+        folder=Path(os.environ["RUNNER_TEMP"])/"menu-review"
+        folder.mkdir(exist_ok=True)
+        with Image.open(BytesIO(raw)) as src:
+            src.thumbnail((1200,1600))
+            src.convert("RGB").save(folder/(review_name+".jpg"),quality=91)
+    return menu
 
-def apify_menus(names):
+def apify_menus(names, provider):
     found={}
     older=set()
     recent=set()
-    for post in apify_posts(names):
+    for post in apify_posts(names,provider):
         owner=str(post.get("ownerUsername","")).lower()
         published=kst_date_from_iso(post.get("timestamp"))
         if owner in names and published and published<TODAY:
@@ -288,6 +310,8 @@ def apify_menus(names):
         if published==TODAY:
             recent.add(owner)
         link=post.get("url") or ""
+        if owner in names:
+            print("[post]",provider,owner,published,link.split("?")[0],len(post.get("images") or []))
         if owner not in names or owner in found or kst_date_from_iso(post.get("timestamp"))!=TODAY:
             continue
         if not re.fullmatch(rf"https://(?:www\.)?instagram\.com/(?:{owner}/)?(?:p|reel)/[\w-]+/?",link):
@@ -299,9 +323,9 @@ def apify_menus(names):
         images=[post.get("displayUrl"),*(post.get("images") or [])]
         images.extend(x.get("displayUrl") for x in post.get("childPosts") or [] if isinstance(x,dict))
         choices=[dishes(caption)]
-        for image in list(dict.fromkeys(x for x in images if isinstance(x,str)))[-20:][::-1]:
+        for idx,image in enumerate(list(dict.fromkeys(x for x in images if isinstance(x,str)))[-20:][::-1]):
             try:
-                menu=instagram_card(image)
+                menu=instagram_card(image, f'{owner}-{provider}-{idx}' if owner=='bab_pro_' and TODAY_ISO=='2026-12-24' and idx<2 else None)
                 if menu:
                     choices.append(menu)
                     break
@@ -337,7 +361,13 @@ def main():
     now=datetime.now(TZ)
     if missing and os.getenv("APIFY_TOKEN") and 540<=now.hour*60+now.minute<=660:
         try:
-            fetched=apify_menus(missing)
+            fetched=apify_menus(missing,"official")
+        except Exception as exc:
+            print("::warning::Apify official",type(exc).__name__,getattr(exc,"code",""))
+        pending=[name for name in missing if name not in fetched]
+        try:
+            if pending:
+                fetched.update(apify_menus(pending,"fallback"))
         except Exception as exc:
             print("::warning::Apify",type(exc).__name__,getattr(exc,"code",""))
     elif missing:
