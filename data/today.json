@@ -1,6 +1,6 @@
 {
   "date": "2026-12-24",
-  "updated_at": "2026-12-24T10:21:25.238740+09:00",
+  "updated_at": "2026-12-24T10:22:04.464+09:00",
   "items": [
     {
       "id": "ace",
@@ -12,11 +12,11 @@
     },
     {
       "id": "bab",
-      "source_url": "https://www.instagram.com/bab_pro_/",
-      "status": "unknown",
-      "menu": null,
-      "post_date": null,
-      "reason": "오늘 게시물이 아직 확인되지 않았습니다."
+      "source_url": "https://www.instagram.com/p/DhMUfbbvSVv/",
+      "status": "confirmed",
+      "menu": "꿀마늘순살치킨\n매콤라면볶이\n고깃집김치볶음밥\n얼큰소고기장터국밥\n밀감양상추샐러드\n꼬들오이지무침\n치킨무\n포기김치\n흑미밥&백미밥",
+      "post_date": "2026-12-24",
+      "reason": "12월 24일 밥프로 공식 인스타그램 중식 메뉴판 원본 대조 완료"
     },
     {
       "id": "mom",
