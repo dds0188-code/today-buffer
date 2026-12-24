@@ -1,6 +1,6 @@
 {
   "date": "2026-12-24",
-  "updated_at": "2026-12-24T10:15:39.084196+09:00",
+  "updated_at": "2026-12-24T10:17:15.338704+09:00",
   "items": [
     {
       "id": "ace",
@@ -16,7 +16,7 @@
       "status": "unknown",
       "menu": null,
       "post_date": null,
-      "reason": "오늘 게시물이 아직 확인되지 않았습니다."
+      "reason": "Instagram 로그인 페이지로 이동됨"
     },
     {
       "id": "mom",
