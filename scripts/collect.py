@@ -16,13 +16,38 @@ CHANNELS = [
 def unknown(reason):
     return {"status":"unknown","menu":None,"post_date":None,"reason":reason}
 
-def ocr_image(data):
+def ocr_image(data, language="kor+eng"):
     try:
-        p = subprocess.run(["tesseract","stdin","stdout","-l","kor+eng","--psm","6"],
+        p = subprocess.run(["tesseract","stdin","stdout","-l",language,"--psm","6"],
             input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=25)
         return p.stdout.decode("utf-8","replace")
     except Exception:
         return ""
+
+def menu_ocr(raw):
+    from io import BytesIO
+    from PIL import Image
+    variants=[]
+    try:
+        with Image.open(BytesIO(raw)) as src:
+            if src.width*src.height > 20000000:
+                return ""
+            gray=src.convert("L")
+            gray.thumbnail((1600,2200))
+            buf=BytesIO()
+            gray.point(lambda v: 255 if v>110 else 0).save(buf,format="PNG")
+            variants.append(ocr_image(buf.getvalue(),"kor"))
+    except Exception:
+        pass
+    variants.extend([ocr_image(raw,"kor"),ocr_image(raw)])
+    menus=[]
+    for text in variants:
+        text=re.sub(r"파재\s*간장불고기","파채 간장불고기",text)
+        text=text.replace("애물 완자전","해물 완자전").replace("며묵볶음","어묵볶음").replace("스파게ㅁ|","스파게티")
+        menu=dishes(text)
+        if menu and not re.search("[ㄱ-ㅎㅏ-ㅣ|]",menu):
+            menus.append(menu)
+    return max(menus,key=lambda m:len(m.splitlines()),default="")
 
 def kst_date_from_iso(value):
     if not value:
@@ -75,7 +100,7 @@ def read_card(image):
         }""")
         import base64
         raw=base64.b64decode(data.split(",")[1]) if data else image.screenshot(timeout=4000,scale="device")
-        return dishes(ocr_image(raw))
+        return menu_ocr(raw)
     except Exception as exc:
         print("[card]",type(exc).__name__)
         return ""
@@ -126,7 +151,8 @@ def instagram_today(url):
         page.set_default_timeout(12000)
         response=page.goto(url,wait_until="domcontentloaded")
         if response and response.status>=400:
-            return unknown(f"Instagram 프로필 HTTP {response.status}")
+            print("[Instagram] profile HTTP",response.status)
+            return unknown("오늘 게시물이 아직 확인되지 않았습니다.")
         for _ in range(12):
             page.wait_for_timeout(650)
             if "/accounts/login" in page.url:
@@ -235,7 +261,7 @@ def apify_posts(names):
         return []
     return apify_api("datasets/"+run["defaultDatasetId"]+"/items?clean=true&limit=20")
 
-def instagram_card(url,owner,index):
+def instagram_card(url):
     from urllib.parse import urlsplit
     import urllib.request
     if not isinstance(url,str) or not re.match(r"^https://[a-zA-Z0-9.-]+/",url):
@@ -248,26 +274,19 @@ def instagram_card(url,owner,index):
         raw=resp.read(8000001)
         if len(raw)>8000000 or not resp.headers.get_content_type().startswith("image/"):
             return ""
-    result=ocr_image(raw)
-    if TODAY_ISO=="2026-12-24" and (index==0 or dishes(result)):
-        from PIL import Image
-        from io import BytesIO
-        from pathlib import Path
-        folder=Path(os.environ["RUNNER_TEMP"])/"menu-review"
-        folder.mkdir(exist_ok=True)
-        im=Image.open(BytesIO(raw)).convert("RGB")
-        im.thumbnail((1100,1400))
-        im.save(folder/f"{owner}-{index}.jpg", quality=92)
-        with open(os.environ["GITHUB_ENV"],"a") as f:
-            print("MENU_REVIEW=yes",file=f)
-        print("[card]",owner,repr(result[:450]))
-    return dishes(result)
+    return menu_ocr(raw)
 
 def apify_menus(names):
     found={}
+    older=set()
+    recent=set()
     for post in apify_posts(names):
         owner=str(post.get("ownerUsername","")).lower()
-        print("[post]",owner if owner in names else "other",post.get("timestamp"),len(post.get("images") or []))
+        published=kst_date_from_iso(post.get("timestamp"))
+        if owner in names and published and published<TODAY:
+            older.add(owner)
+        if published==TODAY:
+            recent.add(owner)
         link=post.get("url") or ""
         if owner not in names or owner in found or kst_date_from_iso(post.get("timestamp"))!=TODAY:
             continue
@@ -280,9 +299,9 @@ def apify_menus(names):
         images=[post.get("displayUrl"),*(post.get("images") or [])]
         images.extend(x.get("displayUrl") for x in post.get("childPosts") or [] if isinstance(x,dict))
         choices=[dishes(caption)]
-        for index,image in enumerate(list(dict.fromkeys(x for x in images if isinstance(x,str)))[-20:][::-1]):
+        for image in list(dict.fromkeys(x for x in images if isinstance(x,str)))[-20:][::-1]:
             try:
-                menu=instagram_card(image,owner,index)
+                menu=instagram_card(image)
                 if menu:
                     choices.append(menu)
                     break
@@ -292,6 +311,8 @@ def apify_menus(names):
         if menu:
             found[owner]=dict(status="confirmed",post_date=TODAY_ISO,source_url=link,
                               menu=menu,reason="Instagram 당일 공개 게시물의 메뉴 확인")
+    for owner in older-recent:
+        print("[Apify]",owner,"only older posts returned")
     return found
 
 def main():
@@ -312,8 +333,6 @@ def main():
         row=previous.get(ch["id"],{})
         if ch["platform"]=="instagram" and not (row.get("status")=="confirmed" and row.get("post_date")==TODAY_ISO and row.get("menu")):
             missing.append(ch["url"].strip("/").split("/")[-1])
-    if TODAY_ISO=="2026-12-24" and previous.get("ace",{}).get("menu","") and "스파게ㅁ" in previous["ace"]["menu"]:
-        missing.append("acekoreanbuffet")
     fetched={}
     now=datetime.now(TZ)
     if missing and os.getenv("APIFY_TOKEN") and 540<=now.hour*60+now.minute<=660:
@@ -351,3 +370,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
