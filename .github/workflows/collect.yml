@@ -34,6 +34,8 @@ jobs:
       - name: Validate collector syntax
         run: python -m py_compile scripts/collect.py
       - name: Collect date-verified public posts
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
         run: python scripts/collect.py
       - name: Commit today's data
         run: |
