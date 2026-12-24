@@ -1,14 +1,14 @@
 {
   "date": "2026-12-24",
-  "updated_at": "2026-12-24T09:56:23.730580+09:00",
+  "updated_at": "2026-12-24T09:58:22.578944+09:00",
   "items": [
     {
       "id": "ace",
-      "source_url": "https://www.instagram.com/acekoreanbuffet/",
-      "status": "unknown",
-      "menu": null,
-      "post_date": null,
-      "reason": "Instagram 로그인 페이지로 이동됨"
+      "source_url": "https://www.instagram.com/p/DhT1pEOyZOc/",
+      "status": "confirmed",
+      "post_date": "2026-12-24",
+      "menu": "파재 간장불고기\n애물 완자전\n토마토 스파게ㅁ|\n도토리묵 상추 무침\n며묵볶음\n얼갈이 된장 나물\n샐러드/키위 드레싱\n배추김치",
+      "reason": "Instagram 당일 공개 게시물의 메뉴 확인"
     },
     {
       "id": "bab",
@@ -16,7 +16,7 @@
       "status": "unknown",
       "menu": null,
       "post_date": null,
-      "reason": "Instagram 로그인 페이지로 이동됨"
+      "reason": "Instagram 프로필 HTTP 429"
     },
     {
       "id": "mom",
