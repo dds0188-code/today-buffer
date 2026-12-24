@@ -221,12 +221,70 @@ def public_viewer_instagram_today(username):
                 try: browser.close()
                 except Exception: pass
 
+def search_index_instagram_today(username):
+    """Discover public post permalinks through Bing RSS, then verify the original post's timestamp via its public embed."""
+    import urllib.request, urllib.parse, xml.etree.ElementTree as ET
+    from email.utils import parsedate_to_datetime
+    from html import unescape
+    query = f'site:instagram.com/{username}/ (오늘의 메뉴 OR 점심 OR 한식뷔페 OR 메뉴) after:{TODAY_ISO} before:{(TODAY.fromordinal(TODAY.toordinal()+1)).isoformat()}'
+    feed_url = "https://www.bing.com/search?format=rss&q=" + urllib.parse.quote(query)
+    req = urllib.request.Request(feed_url, headers={"User-Agent":"Mozilla/5.0 (compatible; TodayBuffer/1.0)", "Accept":"application/rss+xml, application/xml"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as response:
+            root = ET.fromstring(response.read(1500000))
+    except Exception as exc:
+        print(f"[Bing-RSS] {username}: {type(exc).__name__}")
+        return None
+    candidates = []
+    for item in root.findall(".//item")[:12]:
+        link = (item.findtext("link") or "").strip()
+        title = unescape(item.findtext("title") or "")
+        desc = unescape(item.findtext("description") or "")
+        if re.search(r"instagram\.com/(p|reel|tv)/", link):
+            candidates.append((link, title, desc))
+    print(f"[Bing-RSS] {username}: {len(candidates)} post candidates")
+    for post_url, title, desc in candidates:
+        try:
+            # The public embed is a separate rendering endpoint; do not rely on profile access.
+            embed_url = post_url.rstrip("/") + "/embed/captioned/"
+            request = urllib.request.Request(embed_url, headers={"User-Agent":"Mozilla/5.0", "Referer":"https://www.instagram.com/"})
+            with urllib.request.urlopen(request, timeout=15) as response:
+                page = response.read(2500000).decode("utf-8","replace")
+            dates = re.findall(r'<time[^>]+datetime=["\']([^"\']+)["\']', page, re.I)
+            dates += re.findall(r'<meta[^>]+(?:property|name)=["\'](?:article:published_time|og:published_time)["\'][^>]+content=["\']([^"\']+)["\']', page, re.I)
+            published = next((kst_date_from_iso(x) for x in dates if kst_date_from_iso(x)), None)
+            if published != TODAY:
+                continue
+            meta = re.findall(r'<meta[^>]+(?:property|name)=["\'](?:og:description|description)["\'][^>]+content=["\']([^"\']*)["\']', page, re.I)
+            menu = clean_text(unescape(" ".join([title, desc] + meta)))
+            image_urls = re.findall(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']', page, re.I)
+            if len(menu) < 18:
+                for image_url in image_urls[:3]:
+                    try:
+                        img_req = urllib.request.Request(unescape(image_url), headers={"User-Agent":"Mozilla/5.0"})
+                        with urllib.request.urlopen(img_req, timeout=12) as img:
+                            menu = clean_text(menu + "\n" + ocr_image(img.read(8000000)))
+                        if len(menu) >= 18: break
+                    except Exception:
+                        continue
+            if len(menu) >= 8:
+                print(f"[Bing-RSS/embed] {username}: today's original post timestamp verified")
+                return {"status":"confirmed","menu":menu[:1600],"post_date":TODAY_ISO,
+                        "reason":"검색 색인에서 찾은 공개 게시물의 원본 embed 게시 시각과 캡션/이미지 확인"}
+        except Exception as exc:
+            print(f"[Bing-RSS/embed] {username}: {type(exc).__name__}")
+            continue
+    return None
+
 def instagram_today(url):
     username = url.rstrip("/").split("/")[-1]
     rss_result = openrss_instagram_today(username)
     if rss_result:
         print("[OpenRSS] " + username + ": today's post and menu text verified")
         return rss_result
+    indexed_result = search_index_instagram_today(username)
+    if indexed_result:
+        return indexed_result
     viewer_result = public_viewer_instagram_today(username)
     if viewer_result:
         return viewer_result
