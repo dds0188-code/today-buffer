@@ -1,30 +1,30 @@
 {
   "date": "2026-12-24",
-  "updated_at": "2026-12-24T00:43:55.339Z",
+  "updated_at": "2026-12-24T09:46:00.437631+09:00",
   "items": [
     {
       "id": "ace",
+      "source_url": "https://www.instagram.com/acekoreanbuffet/",
       "status": "unknown",
       "menu": null,
       "post_date": null,
-      "reason": "Instagram 공개 프로필 HTTP 429; 게시물 링크를 가져오지 못함",
-      "source_url": "https://www.instagram.com/acekoreanbuffet/"
+      "reason": "Instagram 프로필 HTTP 429"
     },
     {
       "id": "bab",
+      "source_url": "https://www.instagram.com/bab_pro_/",
       "status": "unknown",
       "menu": null,
       "post_date": null,
-      "reason": "Instagram 공개 프로필 HTTP 429; 게시물 링크를 가져오지 못함",
-      "source_url": "https://www.instagram.com/bab_pro_/"
+      "reason": "Instagram 프로필 HTTP 429"
     },
     {
       "id": "mom",
+      "source_url": "https://pf.kakao.com/_jceEn/contents/posts/115722101?post_only=true",
       "status": "confirmed",
       "menu": "흑미 & 백미\n유부미소장국\n대패삼겹구이 & 참소스\n순살치킨까스 & 머스터드\n어묵떡볶이\n도라지초무침\n봄동나물무침\n알배기쌈 & 쌈장\n그린샐러드 / 키위D\n배추김치\n탄산음료",
       "post_date": "2026-12-24",
-      "reason": "카카오 오늘 게시물 상세 화면에서 12월 24일 메뉴 카드 직접 판독",
-      "source_url": "https://pf.kakao.com/_jceEn/contents/posts/115722101?post_only=true"
+      "reason": "카카오 오늘 게시물 상세 화면에서 12월 24일 메뉴 카드 직접 판독"
     }
   ],
   "note": "Only a post with a verified KST publication date of today is shown. Unconfirmed channels are retried by the scheduled workflow; older menus are never reused."
