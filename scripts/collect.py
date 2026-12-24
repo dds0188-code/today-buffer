@@ -75,20 +75,7 @@ def read_card(image):
         }""")
         import base64
         raw=base64.b64decode(data.split(",")[1]) if data else image.screenshot(timeout=4000,scale="device")
-        result=ocr_image(raw)
-    if TODAY_ISO=="2026-12-24" and (index==0 or dishes(result)):
-        from PIL import Image
-        from io import BytesIO
-        from pathlib import Path
-        folder=Path(os.environ["RUNNER_TEMP"])/"menu-review"
-        folder.mkdir(exist_ok=True)
-        im=Image.open(BytesIO(raw)).convert("RGB")
-        im.thumbnail((1100,1400))
-        im.save(folder/f"{owner}-{index}.jpg", quality=92)
-        with open(os.environ["GITHUB_ENV"],"a") as f:
-            print("MENU_REVIEW=yes",file=f)
-        print("[card]",owner,repr(result[:450]))
-    return dishes(result)
+        return dishes(ocr_image(raw))
     except Exception as exc:
         print("[card]",type(exc).__name__)
         return ""
@@ -261,7 +248,20 @@ def instagram_card(url,owner,index):
         raw=resp.read(8000001)
         if len(raw)>8000000 or not resp.headers.get_content_type().startswith("image/"):
             return ""
-    return dishes(ocr_image(raw))
+    result=ocr_image(raw)
+    if TODAY_ISO=="2026-12-24" and (index==0 or dishes(result)):
+        from PIL import Image
+        from io import BytesIO
+        from pathlib import Path
+        folder=Path(os.environ["RUNNER_TEMP"])/"menu-review"
+        folder.mkdir(exist_ok=True)
+        im=Image.open(BytesIO(raw)).convert("RGB")
+        im.thumbnail((1100,1400))
+        im.save(folder/f"{owner}-{index}.jpg", quality=92)
+        with open(os.environ["GITHUB_ENV"],"a") as f:
+            print("MENU_REVIEW=yes",file=f)
+        print("[card]",owner,repr(result[:450]))
+    return dishes(result)
 
 def apify_menus(names):
     found={}
