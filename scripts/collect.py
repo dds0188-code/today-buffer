@@ -238,11 +238,21 @@ def apify_api(path, payload=None):
         data=json.dumps(payload).encode() if payload is not None else None,
         headers={"Authorization":"Bearer " + os.environ["APIFY_TOKEN"],
                  "Content-Type":"application/json"})
-    with urllib.request.build_opener(NoRedirect).open(req, timeout=90) as response:
-        return json.loads(response.read(8000000))
+    try:
+        with urllib.request.build_opener(NoRedirect).open(req, timeout=90) as response:
+            return json.loads(response.read(8000000))
+    except urllib.error.HTTPError as exc:
+        try:
+            info=json.loads(exc.read(3000)).get("error",{})
+            message=str(info.get("message","")).replace(os.environ["APIFY_TOKEN"],"[redacted]")
+            message=re.sub(r"https?://\S+","[url]",message)
+            print("[Apify] API error",exc.code,str(info.get("type",""))[:80],message[:220])
+        except Exception:
+            pass
+        raise
 
 def apify_posts(names, provider="official"):
-    cap = 0.01
+    cap = 0.02 if provider == "official" else 0.01
     limits = apify_api("users/me/limits")["data"]
     used = float(limits["current"]["monthlyUsageUsd"])
     ceiling = min(4.0, float(limits["limits"]["maxMonthlyUsageUsd"]))
@@ -254,14 +264,14 @@ def apify_posts(names, provider="official"):
     if provider == "official":
         actor = "apify~instagram-post-scraper"
         payload = {"username": names, "resultsLimit": 3, "skipPinnedPosts": True,
-                   "onlyPostsNewerThan": midnight.isoformat(), "dataDetailLevel":"detailedData",
+                   "onlyPostsNewerThan": midnight.isoformat(), "dataDetailLevel":"basicData",
                    "includeMusicData":False}
     else:
         actor = "themineworks~instagram-post-scraper"
         payload = {"usernames":names, "skipPinned":True, "newerThan":str(midnight.date()),
                    "maxPostsPerProfile":10}
     print("[Apify]", provider, "requested", names, "cutoff", midnight.isoformat())
-    run = apify_api("actors/"+actor+"/runs?maxTotalChargeUsd=0.01&timeout=120&waitForFinish=60", payload)["data"]
+    run = apify_api("actors/"+actor+"/runs?maxTotalChargeUsd="+str(cap)+"&timeout=120&waitForFinish=60", payload)["data"]
     for _ in range(3):
         if run["status"] not in ("READY","RUNNING"):
             break
