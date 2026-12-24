@@ -25,7 +25,29 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+      - name: Skip completed days and late scheduled runs
+        id: check
+        run: |
+          python - <<'PY'
+          import json, os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          now = datetime.now(ZoneInfo("Asia/Seoul"))
+          today = str(now.date())
+          try:
+              with open("data/today.json") as f:
+                  data = json.load(f)
+              complete = data.get("date")==today and {"mom","ace","bab"} <= {
+                  x.get("id") for x in data["items"] if x.get("status")=="confirmed"
+                  and x.get("post_date")==today and x.get("menu")}
+          except (OSError,ValueError,KeyError,TypeError):
+              complete = False
+          skip = now.weekday() >= 5 or not 540 <= now.hour*60+now.minute <= 660 or complete
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              print("skip="+str(skip).lower(),file=f)
+          PY
       - name: Install OCR and browser dependencies
+        if: steps.check.outputs.skip != 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y tesseract-ocr tesseract-ocr-kor
@@ -33,19 +55,15 @@ jobs:
           python -m pip install playwright holidays Pillow
           python -m playwright install --with-deps chromium
       - name: Validate collector syntax
+        if: steps.check.outputs.skip != 'true'
         run: python -m py_compile scripts/collect.py
       - name: Collect date-verified public posts
+        if: steps.check.outputs.skip != 'true'
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
         run: python scripts/collect.py
-      - uses: actions/upload-artifact@v4
-        if: env.MENU_REVIEW == 'yes'
-        with:
-          name: menu-review-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/menu-review
-          retention-days: 1
-          if-no-files-found: ignore
       - name: Commit today's data
+        if: steps.check.outputs.skip != 'true'
         run: |
           if git diff --quiet -- data/today.json; then
             echo "No data changes."
@@ -58,15 +76,18 @@ jobs:
             git push
           fi
       - name: Configure GitHub Pages
+        if: steps.check.outputs.skip != 'true'
         uses: actions/configure-pages@v5
         with:
           enablement: true
       - name: Upload dashboard
+        if: steps.check.outputs.skip != 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
           name: github-pages-${{ github.run_attempt }}
       - name: Deploy dashboard
+        if: steps.check.outputs.skip != 'true'
         id: deployment
         uses: actions/deploy-pages@v4
         with:
