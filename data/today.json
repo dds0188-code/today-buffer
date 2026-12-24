@@ -1,6 +1,6 @@
 {
   "date": "2026-12-24",
-  "updated_at": "2026-12-24T09:36:01.079622+09:00",
+  "updated_at": "2026-12-24T00:43:55.339Z",
   "items": [
     {
       "id": "ace",
@@ -20,11 +20,11 @@
     },
     {
       "id": "mom",
-      "status": "unknown",
-      "menu": null,
-      "post_date": null,
-      "reason": "카카오 피드에서 오늘 게시물 제목은 보였지만 상세 메뉴 본문은 확인되지 않음",
-      "source_url": "https://pf.kakao.com/_jceEn"
+      "status": "confirmed",
+      "menu": "흑미 & 백미\n유부미소장국\n대패삼겹구이 & 참소스\n순살치킨까스 & 머스터드\n어묵떡볶이\n도라지초무침\n봄동나물무침\n알배기쌈 & 쌈장\n그린샐러드 / 키위D\n배추김치\n탄산음료",
+      "post_date": "2026-12-24",
+      "reason": "카카오 오늘 게시물 상세 화면에서 12월 24일 메뉴 카드 직접 판독",
+      "source_url": "https://pf.kakao.com/_jceEn/contents/posts/115722101?post_only=true"
     }
   ],
   "note": "Only a post with a verified KST publication date of today is shown. Unconfirmed channels are retried by the scheduled workflow; older menus are never reused."
