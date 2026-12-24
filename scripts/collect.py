@@ -16,17 +16,65 @@ CHANNELS = [
 def unknown(reason):
     return {"status":"unknown","menu":None,"post_date":None,"reason":reason}
 
-def ocr_image(data, language="kor+eng"):
+def ocr_image(data, language="kor+eng", psm=6):
     try:
-        p = subprocess.run(["tesseract","stdin","stdout","-l",language,"--psm","6"],
+        p = subprocess.run(["tesseract","stdin","stdout","-l",language,"--psm",str(psm)],
             input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=25)
         return p.stdout.decode("utf-8","replace")
     except Exception:
         return ""
 
-def menu_ocr(raw):
+def bab_card_ocr(raw):
+    """Read the yellow header and dark lunch menu panel separately."""
+    from io import BytesIO
+    from PIL import Image, ImageOps
+    with Image.open(BytesIO(raw)) as source:
+        if source.width*source.height > 20000000:
+            return ""
+        im=source.convert("RGB")
+        w,h=im.size
+        if w<300 or h<400:
+            return ""
+        r,g,b=im.getpixel((int(w*.05),int(h*.10)))
+        if not (r>180 and g>140 and b<100):
+            return ""
+        # Both margins must be dark. This avoids reading food photographs.
+        dark=[]
+        for y in range(int(h*.25),int(h*.98)):
+            if all(max(im.getpixel((int(w*x),y)))<100 for x in (.04,.96)):
+                dark.append(y)
+        if not dark or dark[-1]-dark[0]<h*.35:
+            return ""
+        top,bottom=dark[0],dark[-1]+1
+        start=top+int(h*.025)
+        panel=im.crop((int(w*.12),start,int(w*.88),bottom)).convert("L")
+        panel=ImageOps.invert(panel).point(lambda v: 0 if v<145 else 255)
+        panel=ImageOps.expand(panel,border=24,fill=255)
+        # Inverted white-on-black type is more reliable for the OCR model.
+        variants=[]
+        for scale in (1,2):
+            pic=panel.resize((panel.width*scale,panel.height*scale))
+            buf=BytesIO();pic.save(buf,format="PNG")
+            variants.append(ocr_image(buf.getvalue(),"kor",6))
+        choices=[]
+        for text in variants:
+            rows=[re.sub(r"\s+","",x) for x in text.splitlines()]
+            rows=[x for x in rows if 2<=len(x)<=24 and re.fullmatch(r"[가-힣0-9&/()]+",x)]
+            if 6<=len(rows)<=14 and sum(bool(DISH.search(x)) for x in rows)>=5:
+                choices.append("\n".join(rows))
+        return max(choices,key=lambda x:len(x.splitlines()),default="")
+
+def menu_ocr(raw, owner=None):
     from io import BytesIO
     from PIL import Image
+    if owner=="bab_pro_":
+        try:
+            result=bab_card_ocr(raw)
+            if result:
+                print("[BabPro] menu panel rows",len(result.splitlines()))
+                return result
+        except Exception as exc:
+            print("[BabPro] panel",type(exc).__name__)
     variants=[]
     try:
         with Image.open(BytesIO(raw)) as src:
@@ -283,7 +331,7 @@ def apify_posts(names, provider="official"):
     print("[Apify]", provider, "rows", len(posts))
     return posts
 
-def instagram_card(url, review_name=None):
+def instagram_card(url, review_name=None, owner=None):
     from urllib.parse import urlsplit
     import urllib.request
     if not isinstance(url,str) or not re.match(r"^https://[a-zA-Z0-9.-]+/",url):
@@ -296,7 +344,7 @@ def instagram_card(url, review_name=None):
         raw=resp.read(8000001)
         if len(raw)>8000000 or not resp.headers.get_content_type().startswith("image/"):
             return ""
-    menu = menu_ocr(raw)
+    menu = menu_ocr(raw,owner)
     if review_name and os.getenv("RUNNER_TEMP"):
         from PIL import Image
         from io import BytesIO
@@ -335,7 +383,7 @@ def apify_menus(names, provider):
         choices=[dishes(caption)]
         for idx,image in enumerate(list(dict.fromkeys(x for x in images if isinstance(x,str)))[-20:][::-1]):
             try:
-                menu=instagram_card(image, f'{owner}-{provider}-{idx}' if owner=='bab_pro_' and TODAY_ISO=='2026-12-24' and idx<2 else None)
+                menu=instagram_card(image, f'{owner}-{provider}-{idx}' if owner=='bab_pro_' and TODAY_ISO=='2026-12-24' and idx<2 else None,owner)
                 if menu:
                     choices.append(menu)
                     break
