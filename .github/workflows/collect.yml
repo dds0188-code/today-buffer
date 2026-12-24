@@ -30,7 +30,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y tesseract-ocr tesseract-ocr-kor
           python -m pip install --upgrade pip
-          python -m pip install playwright holidays
+          python -m pip install playwright holidays Pillow
           python -m playwright install --with-deps chromium
       - name: Validate collector syntax
         run: python -m py_compile scripts/collect.py
@@ -38,6 +38,13 @@ jobs:
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
         run: python scripts/collect.py
+      - uses: actions/upload-artifact@v4
+        if: env.MENU_REVIEW == 'yes'
+        with:
+          name: menu-review-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/menu-review
+          retention-days: 1
+          if-no-files-found: ignore
       - name: Commit today's data
         run: |
           if git diff --quiet -- data/today.json; then
@@ -58,6 +65,9 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
+          name: github-pages-${{ github.run_attempt }}
       - name: Deploy dashboard
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
