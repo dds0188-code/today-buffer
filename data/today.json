@@ -1,29 +1,29 @@
 {
-  "date": "2026-12-23",
-  "updated_at": "2026-12-23T14:26:19.894832+09:00",
+  "date": "2026-12-24",
+  "updated_at": "2026-12-24T09:27:32.684722+09:00",
   "items": [
     {
       "id": "ace",
-      "status": "confirmed",
-      "menu": "폭찹 스테이크\n수제 야채튀김\n두부 & 참치김치볶음\n에그마요 샌드위치",
-      "post_date": "2026-12-23",
-      "reason": "개별 공개 게시물의 게시 시각(time)을 KST로 변환해 오늘 날짜 확인, 캡션에 명시된 메뉴 항목 확인",
+      "status": "unknown",
+      "menu": null,
+      "post_date": null,
+      "reason": "Instagram 공개 프로필 HTTP 429; 게시물 링크를 가져오지 못함",
       "source_url": "https://www.instagram.com/acekoreanbuffet/"
     },
     {
       "id": "bab",
-      "status": "confirmed",
-      "menu": "12월 23일 (수) 중식\n후르츠찹쌀탕수육\n직화간짜장면&중화면\n크래미게살볶음밥\n얼큰바지락살짬뽕탕\n황도양상추샐러드\n반달단무지\n짜사이무침\n요구르트\n포기김치\n흑미밥&백미밥",
-      "post_date": "2026-12-23",
-      "reason": "개별 공개 게시물의 게시 시각(time)으로 오늘 날짜 확인, 공개 캐러셀 메뉴 카드의 인쇄 문구 확인. 음식 사진에서 메뉴명을 추측하지 않음.",
+      "status": "unknown",
+      "menu": null,
+      "post_date": null,
+      "reason": "Instagram 공개 프로필 HTTP 429; 게시물 링크를 가져오지 못함",
       "source_url": "https://www.instagram.com/bab_pro_/"
     },
     {
       "id": "mom",
-      "status": "confirmed",
-      "menu": "흑미&백미\n맑은미역국\n돼지갈비김치찜\n청파래오징어까스\n어묵잡채\n온두부&양념장\n건새우마늘쫑볶음\n콩나물무침\n그린샐러드/쑥갓D (마지막 글자 판독 불확실)\n깍두기\n탄산음료",
-      "post_date": "2026-12-23",
-      "reason": "카카오 오늘 게시물 상세 화면의 첨부 메뉴 이미지까지 확인. 12월23일 게시물임을 소식 목록과 제목으로 대조.",
+      "status": "unknown",
+      "menu": null,
+      "post_date": null,
+      "reason": "카카오 피드에서 오늘 게시물 제목은 보였지만 상세 메뉴 본문은 확인되지 않음",
       "source_url": "https://pf.kakao.com/_jceEn/posts"
     }
   ],
