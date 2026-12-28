@@ -1,30 +1,30 @@
 {
-  "date": "2026-12-24",
-  "updated_at": "2026-12-24T10:22:04.464+09:00",
+  "date": "2026-12-28",
+  "updated_at": "2026-12-28T10:08:26.757269+09:00",
   "items": [
     {
       "id": "ace",
-      "source_url": "https://www.instagram.com/p/DhT1pEOyZOc/",
+      "source_url": "https://www.instagram.com/p/DheEhNtyUhi/",
       "status": "confirmed",
-      "post_date": "2026-12-24",
-      "menu": "파채 간장불고기\n해물 완자전\n토마토 스파게티\n꽃게탕\n도토리묵 상추 무침\n어묵볶음\n얼갈이 된장 나물\n샐러드/키위 드레싱\n배추김치",
-      "reason": "12월 24일 에이스 공식 메뉴판 원본과 대조 완료"
+      "post_date": "2026-12-28",
+      "menu": "목살김치찜\n언양 불고기 산적\n비빔국수\n메주리알 조림\n멸치볶음\n콩나물무침\n며묵국\n샐러드/오리엔탈 드레싱\n직접 담근 무김치",
+      "reason": "Instagram 당일 공개 게시물의 메뉴 확인"
     },
     {
       "id": "bab",
-      "source_url": "https://www.instagram.com/p/DhMUfbbvSVv/",
+      "source_url": "https://www.instagram.com/p/DhUCldduwPP/",
       "status": "confirmed",
-      "menu": "꿀마늘순살치킨\n매콤라면볶이\n고깃집김치볶음밥\n얼큰소고기장터국밥\n밀감양상추샐러드\n꼬들오이지무침\n치킨무\n포기김치\n흑미밥&백미밥",
-      "post_date": "2026-12-24",
-      "reason": "12월 24일 밥프로 공식 인스타그램 중식 메뉴판 원본 대조 완료"
+      "post_date": "2026-12-28",
+      "menu": "대지통목살소금구이\n매콤생야새비빔국수\n흰살생선까스&칠리소스\n적상주쌈\n마늘&청양고주&쌈장\n바지락살미소미역국\n양념위지\n포기김치\n흑미밥&백미밥",
+      "reason": "Instagram 당일 공개 게시물의 메뉴 확인"
     },
     {
       "id": "mom",
-      "source_url": "https://pf.kakao.com/_jceEn/contents/posts/115722101?post_only=true",
+      "source_url": "https://pf.kakao.com/_jceEn/contents/posts/115760411",
       "status": "confirmed",
-      "menu": "흑미 & 백미\n유부미소장국\n대패삼겹구이 & 참소스\n순살치킨까스 & 머스터드\n어묵떡볶이\n도라지초무침\n봄동나물무침\n알배기쌈 & 쌈장\n그린샐러드 / 키위D\n배추김치\n탄산음료",
-      "post_date": "2026-12-24",
-      "reason": "카카오 오늘 게시물 상세 화면에서 12월 24일 메뉴 카드 직접 판독"
+      "menu": "흑미 &백미 _ %\n참치김치찌개\n돼지간장불고기 _\n바삭해울링 & 타르타르\n% 광천재래김\n쓴득감자조림 !\n마카로니콘샐러드\nㆍ 숙주나물무침\n： 그린샐러드 / 딸기드레싱",
+      "post_date": "2026-12-28",
+      "reason": "카카오 오늘 게시물 상세 화면 메뉴 카드 OCR"
     }
   ],
   "note": "Only a post with a verified KST publication date of today is shown. Unconfirmed channels are retried by the scheduled workflow; older menus are never reused."
