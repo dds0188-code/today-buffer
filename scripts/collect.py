@@ -19,9 +19,108 @@ def unknown(reason):
 def ocr_image(data, language="kor+eng", psm=6):
     try:
         p = subprocess.run(["tesseract","stdin","stdout","-l",language,"--psm",str(psm)],
-            input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=25)
+            input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=25,
+            env={**os.environ,"OMP_THREAD_LIMIT":"1"})
         return p.stdout.decode("utf-8","replace")
     except Exception:
+        return ""
+
+
+# Corrections are restricted to recurring OCR confusions confirmed against public
+# menu originals. Never invent a dish or use yesterday's list as a dictionary.
+def correct_menu_ocr(text):
+    replacements = {
+        "애물 완자전":"해물 완자전", "며묵볶음":"어묵볶음",
+        "스파게ㅁ|":"스파게티", "해울링":"해물링",
+        "야새":"야채", "생야재":"생야채",
+        "메주리알":"메추리알", "며묵국":"어묵국", "머묵국":"어묵국",
+        "대지통목살":"돼지통목살", "적상주쌈":"적상추쌈",
+        "청양고주":"청양고추", "양념위지":"양념깻잎지",
+        "양념펫잎지":"양념깻잎지", "양념잎지":"양념깻잎지",
+        "깜두기":"깍두기", "각두기":"깍두기",
+        "숙주나물무칭":"숙주나물무침", "탄산음로":"탄산음료",
+    }
+    for a,b in replacements.items():
+        text = text.replace(a,b)
+    text=re.sub(r"파재\s*간장불고기","파채 간장불고기",text)
+    text=re.sub(r"(?:쏜득|쓴득|쏟득|존득|폰득)(?=\s*감자조림)","쫀득",text)
+    return text
+
+def clean_ocr_row(text):
+    text=correct_menu_ocr(text)
+    # Remove decorative marks only at the row edges, preserving meaningful &,
+    # /, digits and parentheses inside menu names.
+    text=re.sub(r"^[^가-힣A-Za-z0-9(]+|[^가-힣A-Za-z0-9)]+$","",text)
+    text=re.sub(r"[ \t]+"," ",text).strip()
+    return text
+
+def menu_rank(menu):
+    rows=menu.splitlines()
+    if not rows:
+        return (-1,-1,-1)
+    noise=sum(len(re.findall(r"[^가-힣A-Za-z0-9\s&/()\-+.,]",x)) for x in rows)
+    recognizable=sum(bool(DISH.search(x.replace(" ",""))) for x in rows)
+    return (recognizable, min(len(rows),16), -noise)
+
+def mom_line_ocr(raw):
+    """On illustrated cards, isolate the center text rows before recognition.
+    A color mask also captures red/orange/green letters missed by grayscale.
+    Reject implausible layouts; caller retains full-card OCR as a fallback.
+    """
+    from io import BytesIO
+    from PIL import Image, ImageOps, ImageChops
+    with Image.open(BytesIO(raw)) as src:
+        if src.width*src.height>20000000:
+            return ""
+        im=src.convert("RGB")
+        if im.width<340 or im.height<450 or im.height/im.width<1.1:
+            return ""
+        if im.width>1100:
+            im=im.resize((1100,round(im.height*1100/im.width)),Image.Resampling.LANCZOS)
+        w,h=im.size
+        gray=im.convert("L")
+        r,g,b=im.split()
+        high=ImageChops.lighter(ImageChops.lighter(r,g),b)
+        low=ImageChops.darker(ImageChops.darker(r,g),b)
+        sat=ImageChops.subtract(high,low).point(lambda v:255 if v>95 else 0)
+        dark=gray.point(lambda v:255 if v<120 else 0)
+        colored=ImageChops.multiply(ImageChops.multiply(sat,low.point(lambda v:255 if v<85 else 0)),gray.point(lambda v:255 if v<195 else 0))
+        ink=ImageChops.lighter(dark,colored)
+        density=ink.crop((int(w*.19),0,int(w*.81),h)).resize((1,h),Image.Resampling.BOX)
+        bands=[]
+        for y,d in enumerate(density.getdata()):
+            if not (.215*h<y<.90*h and d>15):continue
+            if bands and y-bands[-1][1]<max(5,round(h*.0067)):
+                bands[-1][1]=y
+            else:bands.append([y,y])
+        pad=max(4,round(h*.004))
+        bands=[(max(0,a-pad),min(h,b+pad+1)) for a,b in bands if b-a>h*.015]
+        if not 6<=len(bands)<=15:
+            return ""
+        rows=[]
+        for top,bottom in bands:
+            box=(int(w*.125),top,int(w*.89),bottom)
+            variants=[]
+            for pic in (gray.crop(box),ImageOps.invert(ink.crop(box))):
+                pic=ImageOps.expand(pic.resize((pic.width*2,pic.height*2),Image.Resampling.LANCZOS),border=24,fill=255)
+                buf=BytesIO();pic.save(buf,format="PNG")
+                text=clean_ocr_row(ocr_image(buf.getvalue(),"kor",7))
+                if 2<=len(text)<=42 and len(re.findall("[가-힣]",text))>=2:
+                    variants.append(text)
+            if not variants:
+                continue
+            # Prefer a recognizable dish, fewer decorative OCR artifacts, and
+            # the more concise version when two passes disagree at the edges.
+            def score(v):
+                normalized=v.replace(" ","")
+                known=sum(term in normalized for term in ("쫀득감자조림","해물링","메추리알","깍두기","깻잎지","청양고추","야채"))
+                return (bool(DISH.search(normalized)),known,
+                        -len(re.findall(r"[^가-힣A-Za-z0-9\s&/()\-+.,]",v)),
+                        -len(v.replace(" ","")))
+            rows.append(max(variants,key=score))
+        menu=dishes("\n".join(rows))
+        if len(menu.splitlines())>=6 and sum(bool(DISH.search(x.replace(" ",""))) for x in menu.splitlines())>=len(menu.splitlines())*.75:
+            return menu
         return ""
 
 def bab_card_ocr(raw):
@@ -58,11 +157,11 @@ def bab_card_ocr(raw):
             variants.append(ocr_image(buf.getvalue(),"kor",6))
         choices=[]
         for text in variants:
-            rows=[re.sub(r"\s+","",x) for x in text.splitlines()]
+            rows=[re.sub(r"\s+","",clean_ocr_row(x)) for x in text.splitlines()]
             rows=[x for x in rows if 2<=len(x)<=24 and re.fullmatch(r"[가-힣0-9&/()]+",x)]
             if 6<=len(rows)<=14 and sum(bool(DISH.search(x)) for x in rows)>=5:
                 choices.append("\n".join(rows))
-        return max(choices,key=lambda x:len(x.splitlines()),default="")
+        return max(choices,key=menu_rank,default="")
 
 def menu_ocr(raw, owner=None):
     from io import BytesIO
@@ -76,6 +175,10 @@ def menu_ocr(raw, owner=None):
         except Exception as exc:
             print("[BabPro] panel",type(exc).__name__)
     variants=[]
+    segmented=""
+    if owner=="mom":
+        try: segmented=mom_line_ocr(raw)
+        except Exception as exc: print("[Kakao] line OCR",type(exc).__name__)
     try:
         with Image.open(BytesIO(raw)) as src:
             if src.width*src.height > 20000000:
@@ -88,14 +191,13 @@ def menu_ocr(raw, owner=None):
     except Exception:
         pass
     variants.extend([ocr_image(raw,"kor"),ocr_image(raw)])
-    menus=[]
+    menus=[segmented] if segmented else []
     for text in variants:
-        text=re.sub(r"파재\s*간장불고기","파채 간장불고기",text)
-        text=text.replace("애물 완자전","해물 완자전").replace("며묵볶음","어묵볶음").replace("스파게ㅁ|","스파게티")
+        text="\n".join(clean_ocr_row(row) for row in text.splitlines())
         menu=dishes(text)
         if menu and not re.search("[ㄱ-ㅎㅏ-ㅣ|]",menu):
             menus.append(menu)
-    return max(menus,key=lambda m:len(m.splitlines()),default="")
+    return max(menus,key=menu_rank,default="")
 
 def kst_date_from_iso(value):
     if not value:
@@ -115,7 +217,7 @@ def clean_text(value):
     return value.strip()
 
 DAY = re.compile(rf"(?<!\d)0?{TODAY.month}\s*월\s*0?{TODAY.day}\s*일")
-DISH = re.compile("김치|무침|볶음|구이|샐러드|찌개|조림|튀김|국수|국$|탕$|밥|백미|흑미|찜|커틀렛|까스|가스$|스테이크|불고기|제육|떡볶이|잡채|나물|두부|샌드위치|짜장|면$|쌈|전$|카레|음료|탕수육|치킨|갈비|오뎅|만두|돈육")
+DISH = re.compile("김치|무침|볶음|구이|샐러드|찌개|조림|튀김|국수|국$|탕$|밥|백미|흑미|찜|커틀렛|까스|가스$|스테이크|불고기|제육|떡볶이|잡채|나물|두부|샌드위치|짜장|면$|쌈|전$|카레|음료|탕수육|치킨|갈비|오뎅|만두|돈육|깍두기|재래김|해물링|깻잎지|드레싱|쌈장|깻잎|단무지")
 
 def dishes(text):
     if any((int(m),int(d)) != (TODAY.month,TODAY.day)
@@ -133,7 +235,7 @@ def dishes(text):
         return ""
     return "\n".join(rows[hits[0]:hits[-1]+1])
 
-def read_card(image):
+def read_card(image, owner=None):
     try:
         image.scroll_into_view_if_needed(timeout=3000)
         data=image.evaluate("""async img=>{
@@ -148,7 +250,7 @@ def read_card(image):
         }""")
         import base64
         raw=base64.b64decode(data.split(",")[1]) if data else image.screenshot(timeout=4000,scale="device")
-        return menu_ocr(raw)
+        return menu_ocr(raw,owner)
     except Exception as exc:
         print("[card]",type(exc).__name__)
         return ""
@@ -178,7 +280,7 @@ def kakao_today():
             return unknown("카카오 당일 게시 여부 미확인")
         photo=card.locator(".area_card img").first
         photo.wait_for(state="visible")
-        menu=read_card(photo)
+        menu=read_card(photo,"mom")
         print("[Kakao] dated card",url,"recognized rows",len(menu.splitlines()))
         result=unknown("오늘 메뉴 사진 확인 · 글자 판독 보류")
         if menu:
@@ -235,13 +337,13 @@ def instagram_today(url):
                         r.right<=innerWidth ? e.currentSrc : null}""")
                     if src and src not in seen:
                         seen.add(src)
-                        choices.append(read_card(photo))
+                        choices.append(read_card(photo,username))
                 nxt=article.get_by_role("button",name=re.compile("^(Next|다음)$",re.I))
                 if not nxt.count() or not nxt.first.is_visible():
                     break
                 nxt.first.click()
                 page.wait_for_timeout(700)
-            menu=max(choices,key=len,default="")
+            menu=max(choices,key=menu_rank,default="")
             if menu:
                 return dict(status="confirmed",menu=menu,post_date=TODAY_ISO,source_url=link,reason="개별 공개 게시물의 게시 시각(time) 및 메뉴 확인")
         return unknown("Instagram 공개 게시물에서 당일 메뉴 미확인")
@@ -389,7 +491,7 @@ def apify_menus(names, provider):
                     break
             except Exception as exc:
                 print("[Apify] image",type(exc).__name__)
-        menu=max(choices,key=lambda x:len(x.splitlines()))
+        menu=max(choices,key=menu_rank)
         if menu:
             found[owner]=dict(status="confirmed",post_date=TODAY_ISO,source_url=link,
                               menu=menu,reason="Instagram 당일 공개 게시물의 메뉴 확인")
