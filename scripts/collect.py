@@ -417,7 +417,7 @@ def main():
             missing.append(ch["url"].strip("/").split("/")[-1])
     fetched={}
     now=datetime.now(TZ)
-    if missing and os.getenv("APIFY_TOKEN") and 540<=now.hour*60+now.minute<=660:
+    if missing and os.getenv("APIFY_TOKEN") and 520<=now.hour*60+now.minute<=660:
         try:
             fetched=apify_menus(missing,"official")
         except Exception as exc:
