@@ -1,30 +1,30 @@
 {
-  "date": "2026-12-28",
-  "updated_at": "2026-12-28T10:24:33.212+09:00",
+  "date": "2026-12-29",
+  "updated_at": "2026-12-29T08:43:51.478204+09:00",
   "items": [
     {
       "id": "ace",
-      "source_url": "https://www.instagram.com/p/DheEhNtyUhi/",
-      "status": "confirmed",
-      "post_date": "2026-12-28",
-      "menu": "목살김치찜\n언양 불고기 산적\n비빔국수\n메추리알 조림\n멸치볶음\n콩나물무침\n어묵국\n샐러드/오리엔탈 드레싱\n직접 담근 무김치",
-      "reason": "당일 공개 메뉴 원본 이미지 직접 대조 및 확인"
+      "source_url": "https://www.instagram.com/acekoreanbuffet/",
+      "status": "unknown",
+      "menu": null,
+      "post_date": null,
+      "reason": "오늘 게시물이 아직 확인되지 않았습니다."
     },
     {
       "id": "bab",
-      "source_url": "https://www.instagram.com/p/DhUCldduwPP/",
-      "status": "confirmed",
-      "post_date": "2026-12-28",
-      "menu": "돼지통목살소금구이\n매콤생야채비빔국수\n흰살생선까스&칠리소스\n적상추쌈\n마늘&청양고추&쌈장\n바지락살미소미역국\n양념깻잎지\n포기김치\n흑미밥&백미밥",
-      "reason": "당일 공개 메뉴 원본 이미지 직접 대조 및 확인"
+      "source_url": "https://www.instagram.com/bab_pro_/",
+      "status": "unknown",
+      "menu": null,
+      "post_date": null,
+      "reason": "오늘 게시물이 아직 확인되지 않았습니다."
     },
     {
       "id": "mom",
-      "source_url": "https://pf.kakao.com/_jceEn/contents/posts/115760411",
-      "status": "confirmed",
-      "menu": "흑미 & 백미\n참치김치찌개\n돼지간장불고기\n바삭해물링 & 타르타르\n광천재래김\n쫀득감자조림\n마카로니콘샐러드\n숙주나물무침\n그린샐러드 / 딸기드레싱\n깍두기\n탄산음료",
-      "post_date": "2026-12-28",
-      "reason": "당일 공개 메뉴 원본 이미지 직접 대조 및 확인"
+      "source_url": "https://pf.kakao.com/_jceEn",
+      "status": "unknown",
+      "menu": null,
+      "post_date": null,
+      "reason": "공식 게시물 확인 지연 · TimeoutError"
     }
   ],
   "note": "Only a post with a verified KST publication date of today is shown. Unconfirmed channels are retried by the scheduled workflow; older menus are never reused."
