@@ -1,6 +1,7 @@
 name: Collect today's lunch menus
 on:
   schedule:
+    - cron: "40,45,50,55 23 * * 0-4" # 평일 08:40-08:55 KST (UTC 전날 일~목)
     - cron: "*/5 0-1 * * 1-5" # 평일 09:00-10:55 KST, every 5 minutes
     - cron: "0 2 * * 1-5" # Final check at 11:00 KST
   workflow_dispatch:
@@ -42,7 +43,10 @@ jobs:
                   and x.get("post_date")==today and x.get("menu")}
           except (OSError,ValueError,KeyError,TypeError):
               complete = False
-          skip = now.weekday() >= 5 or not 540 <= now.hour*60+now.minute <= 660 or complete
+          in_window = 520 <= now.hour*60+now.minute <= 660
+          reason = 'weekend' if now.weekday() >= 5 else 'outside-window' if not in_window else 'all-confirmed' if complete else 'collect'
+          skip = reason != 'collect'
+          print(f'KST {now.isoformat()} | {reason}')
           with open(os.environ["GITHUB_OUTPUT"],"a") as f:
               print("skip="+str(skip).lower(),file=f)
           PY
