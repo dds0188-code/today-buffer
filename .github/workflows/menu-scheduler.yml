@@ -1,0 +1,101 @@
+name: Independent menu scheduler
+on:
+  schedule:
+    # Start ahead of 08:40 KST to absorb GitHub's occasional cron delay.
+    - cron: '17,47 22 * * 0-4'
+    - cron: '17,47 23 * * 0-4'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/menu-scheduler.yml'
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: independent-menu-scheduler
+  cancel-in-progress: false
+jobs:
+  scheduler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 250
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare Korean holiday calendar
+        run: python -m pip install holidays
+      - name: Start collection and retry only missing menus
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          python -u - <<'PY'
+          import base64, datetime as dt, json, os, subprocess, sys, time
+          from zoneinfo import ZoneInfo
+          sys.path.insert(0, "scripts")
+          from collect import is_korean_public_holiday
+          tz = ZoneInfo("Asia/Seoul")
+          repo = os.environ["REPO"]
+          endpoint = f"repos/{repo}/actions/workflows/collect.yml"
+          def gh(*args):
+              return subprocess.check_output(["gh", "api", *args], text=True, timeout=30)
+          def complete(day):
+              obj = json.loads(gh(f"repos/{repo}/contents/data/today.json?ref=main"))
+              data = json.loads(base64.b64decode(obj["content"]))
+              return data.get("date") == str(day) and {"mom","ace","bab"} <= {
+                  x.get("id") for x in data.get("items", [])
+                  if x.get("status") == "confirmed" and x.get("post_date") == str(day) and x.get("menu")}
+          def pending():
+              runs = json.loads(gh(f"{endpoint}/runs?per_page=12&branch=main"))["workflow_runs"]
+              return any(r["status"] != "completed" for r in runs)
+          def dispatch():
+              gh("-X", "POST", f"{endpoint}/dispatches", "-f", "ref=main")
+              print("Collector dispatched by GitHub Actions (no ChatGPT).", flush=True)
+          now = dt.datetime.now(tz)
+          day = now.date()
+          # Smoke test on code changes, without fetching menus or spending Apify quota.
+          if os.environ["EVENT"] == "push":
+              state = json.loads(gh(endpoint))
+              print("Collector workflow state:", state["state"])
+              if state["state"] != "active":
+                  raise RuntimeError("Collector workflow disabled")
+              if complete(day) and not pending():
+                  dispatch()  # Existing collector checks all-confirmed and skips sources.
+              else:
+                  print("Smoke test: no dispatch; avoid changing today's incomplete data.")
+              sys.exit(0)
+          if now.weekday() >= 5 or is_korean_public_holiday():
+              print("Non-working day; no collection.")
+              sys.exit(0)
+          start = dt.datetime.combine(day, dt.time(8,40), tzinfo=tz)
+          end = dt.datetime.combine(day, dt.time(11,0), tzinfo=tz)
+          if now > end or now.hour < 6:
+              print("Outside today's work window.")
+              sys.exit(0)
+          if now < start:
+              print(f"Ready early. Waiting until {start.isoformat()}.", flush=True)
+              time.sleep(max(0,(start-now).total_seconds()))
+          last_dispatch = None
+          while dt.datetime.now(tz) <= end:
+              now = dt.datetime.now(tz)
+              try:
+                  if complete(day):
+                      print("All three date-verified menus confirmed; stopping.")
+                      sys.exit(0)
+                  if not pending() and (last_dispatch is None or
+                                      (now-last_dispatch).total_seconds() >= 600):
+                      dispatch()
+                      last_dispatch = now
+                  else:
+                      print(f"{now.isoformat()} waiting for existing run or retry interval.")
+              except (ValueError, KeyError, subprocess.SubprocessError) as e:
+                  print(f"Scheduler request error: {type(e).__name__}; retrying.")
+              remaining = (end-dt.datetime.now(tz)).total_seconds()
+              if remaining <= 0:
+                  break
+              time.sleep(min(60, remaining))
+          if complete(day):
+              print("All menus confirmed.")
+          else:
+              print("::warning::11:00 KST reached with missing menus; no further collection today.")
+          PY
