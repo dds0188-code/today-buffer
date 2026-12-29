@@ -1,30 +1,30 @@
 {
   "date": "2026-12-29",
-  "updated_at": "2026-12-29T09:46:32.222790+09:00",
+  "updated_at": "2026-12-29T09:49:05.829+09:00",
   "items": [
     {
       "id": "ace",
-      "source_url": "https://www.instagram.com/acekoreanbuffet/",
-      "status": "unknown",
-      "menu": null,
-      "post_date": null,
-      "reason": "오늘 게시물이 아직 확인되지 않았습니다."
+      "source_url": "https://www.instagram.com/acekoreanbuffet/p/DhgskEJSov-/",
+      "status": "confirmed",
+      "menu": "제육볶음\n계란 스크램블\n미니 소떡소떡\n감자조림\n얼갈이 된장 무침\n봄동 겉절이\n콩나물국\n샐러드/유자 드레싱\n배추김치",
+      "post_date": "2026-12-29",
+      "reason": "당일 공식 게시물 메뉴 원본 이미지 직접 대조 및 확인"
     },
     {
       "id": "bab",
       "source_url": "https://www.instagram.com/p/DhUCqYkOPBY/",
       "status": "confirmed",
       "post_date": "2026-12-29",
-      "menu": "닭다리살스테이크\n르보불닭링귀니스바게티\n수제야재튀김&조간장\n열대과일양상주샐러드\n파송송감사계란국\n가지나물무침\n새곰빵무\n포기길지\n흑미밥&백미밥",
-      "reason": "Instagram 당일 공개 게시물의 메뉴 확인"
+      "menu": "닭다리살스테이크\n까르보불닭링귀니스파게티\n수제야채튀김&초간장\n열대과일양상추샐러드\n파송송감자계란국\n가지나물무침\n새콤쌈무\n포기김치\n흑미밥&백미밥",
+      "reason": "당일 공식 게시물 메뉴 원본 이미지 직접 대조 및 확인"
     },
     {
       "id": "mom",
       "source_url": "https://pf.kakao.com/_jceEn/contents/posts/115777387",
       "status": "confirmed",
-      "menu": "흑미 &백미\n고추장돼지 두루치기\n치킨너 & 머스타드\n가마솔계란찜\n새콤매콤면\n마늘멸치볶음\n알배기쌈&쌈장\n그린샐러드 /유자드레싱\n배추김치\n탄산음료",
+      "menu": "흑미 & 백미\n우거지된장국\n고추장돼지 두루치기\n치킨너겟 & 머스타드\n가마솥계란찜\n새콤매콤쫄면\n마늘쫑멸치볶음\n알배기쌈 & 쌈장\n그린샐러드 / 유자드레싱\n배추김치\n탄산음료",
       "post_date": "2026-12-29",
-      "reason": "카카오 오늘 게시물 상세 화면 메뉴 카드 OCR"
+      "reason": "당일 공식 게시물 메뉴 원본 이미지 직접 대조 및 확인"
     }
   ],
   "note": "Only a post with a verified KST publication date of today is shown. Unconfirmed channels are retried by the scheduled workflow; older menus are never reused."
