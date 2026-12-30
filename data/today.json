@@ -1,30 +1,30 @@
 {
-  "date": "2026-12-30",
-  "updated_at": "2026-12-30T09:47:17.080+09:00",
+  "date": "2026-12-31",
+  "updated_at": "2026-12-31T08:57:11.146608+09:00",
   "items": [
     {
       "id": "ace",
-      "source_url": "https://www.instagram.com/p/DhjQ2q-S6A_/",
+      "source_url": "https://www.instagram.com/p/Dhl1ByHyVYn/",
       "status": "confirmed",
-      "post_date": "2026-12-30",
-      "menu": "닭다리살 데리야끼 볶음\n새우살 파래전\n허니버터 감자튀김\n청포묵 김가루 무침\n브로콜리 & 초장\n시래기 들깨 무침\n배추 된장국\n샐러드/키위 드레싱\n배추김치",
-      "reason": "당일 공식 게시물 원본 메뉴판 직접 대조 및 확인"
+      "post_date": "2026-12-31",
+      "menu": "대지 김치찌개\n비빔만두\n잡채\n무샘재\n알배기 배주쌈\n숙주나물 무침\n샐러드/키위 드레싱\n배주김치",
+      "reason": "Instagram 당일 공개 게시물의 메뉴 확인"
     },
     {
       "id": "bab",
-      "source_url": "https://www.instagram.com/p/DhUCvBXO7qC/",
-      "status": "confirmed",
-      "post_date": "2026-12-30",
-      "menu": "치즈돈까스\n즉석새우탕면\n일식골든카레라이스\n물만두찜&초간장\n블루베리양상추샐러드\n연근조림\n반달단무지\n포기김치\n흑미밥&백미밥",
-      "reason": "당일 공식 게시물 원본 메뉴판 직접 대조 및 확인"
+      "source_url": "https://www.instagram.com/bab_pro_/",
+      "status": "unknown",
+      "menu": null,
+      "post_date": null,
+      "reason": "Instagram 로그인 페이지로 이동됨"
     },
     {
       "id": "mom",
-      "source_url": "https://pf.kakao.com/_jceEn/contents/posts/115794671",
-      "status": "confirmed",
-      "menu": "흑미 & 백미\n미역미소장국\n안동찜닭\n함박스테이크\n교자만두탕수\n볼어묵곤약조림\n봄동겉절이\n새콤고추지\n그린샐러드/키위드레싱\n배추김치\n탄산음료",
-      "post_date": "2026-12-30",
-      "reason": "당일 공식 게시물 원본 메뉴판 직접 대조 및 확인"
+      "source_url": "https://pf.kakao.com/_jceEn",
+      "status": "unknown",
+      "menu": null,
+      "post_date": null,
+      "reason": "공식 게시물 확인 지연 · TimeoutError"
     }
   ],
   "note": "Only a post with a verified KST publication date of today is shown. Unconfirmed channels are retried by the scheduled workflow; older menus are never reused."
