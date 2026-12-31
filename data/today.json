@@ -1,6 +1,6 @@
 {
   "date": "2026-12-31",
-  "updated_at": "2026-12-31T08:57:11.146608+09:00",
+  "updated_at": "2026-12-31T09:01:50.598874+09:00",
   "items": [
     {
       "id": "ace",
@@ -12,11 +12,11 @@
     },
     {
       "id": "bab",
-      "source_url": "https://www.instagram.com/bab_pro_/",
-      "status": "unknown",
-      "menu": null,
-      "post_date": null,
-      "reason": "Instagram 로그인 페이지로 이동됨"
+      "source_url": "https://www.instagram.com/p/DhUCzM7uu4e/",
+      "status": "confirmed",
+      "post_date": "2026-12-31",
+      "menu": "한식돼지갈비찜\n가쓰모타코야\n사골떡만두국\n생야채도토리묵무침\n관리고주멸지볶음\n흑미밥&백미밥",
+      "reason": "Instagram 당일 공개 게시물의 메뉴 확인"
     },
     {
       "id": "mom",
