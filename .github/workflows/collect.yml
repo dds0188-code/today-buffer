@@ -8,7 +8,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "scripts/collect.py"
+      - "scripts/**"
       - ".github/workflows/collect.yml"
 permissions:
   contents: write
@@ -18,7 +18,26 @@ concurrency:
   group: daily-menu-collector
   cancel-in-progress: false
 jobs:
+  replay:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scripts/ocr-requirements.txt
+      - run: python -m pip install -r scripts/ocr-requirements.txt
+      - run: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/ocr_check.py
+      - run: git diff --exit-code -- data/today.json
   collect:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -39,8 +58,9 @@ jobs:
               with open("data/today.json") as f:
                   data = json.load(f)
               complete = data.get("date")==today and {"mom","ace","bab"} <= {
-                  x.get("id") for x in data["items"] if x.get("status")=="confirmed"
-                  and x.get("post_date")==today and x.get("menu")}
+                  x.get("id") for x in data["items"] if x.get("post_date")==today and (
+                  (x.get("status")=="confirmed" and x.get("menu")) or
+                  (x.get("status")=="review" and x.get("source_url") and x.get("collected")))}
           except (OSError,ValueError,KeyError,TypeError):
               complete = False
           in_window = 520 <= now.hour*60+now.minute <= 660
@@ -50,6 +70,17 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"],"a") as f:
               print("skip="+str(skip).lower(),file=f)
           PY
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.skip != 'true'
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scripts/ocr-requirements.txt
+      - uses: actions/cache@v4
+        if: steps.check.outputs.skip != 'true'
+        with:
+          path: ~/.cache/lunch-ocr
+          key: lunch-ocr-${{ hashFiles('scripts/models.sha256') }}
       - name: Install OCR and browser dependencies
         if: steps.check.outputs.skip != 'true'
         run: |
@@ -57,6 +88,7 @@ jobs:
           sudo apt-get install -y tesseract-ocr tesseract-ocr-kor
           python -m pip install --upgrade pip
           python -m pip install playwright holidays Pillow
+          python -m pip install -r scripts/ocr-requirements.txt || echo "::warning::CPU model unavailable, using conservative fallback"
           python -m playwright install --with-deps chromium
       - name: Validate collector syntax
         if: steps.check.outputs.skip != 'true'
@@ -65,11 +97,11 @@ jobs:
         if: steps.check.outputs.skip != 'true'
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
-        run: python scripts/collect.py
+        run: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/collect.py
       - uses: actions/upload-artifact@v4
         if: steps.check.outputs.skip != 'true'
         with:
-          name: menu-review-${{ github.run_attempt }}
+          name: menu-review-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/menu-review
           retention-days: 1
           if-no-files-found: ignore

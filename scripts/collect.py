@@ -163,15 +163,16 @@ def bab_card_ocr(raw):
                 choices.append("\n".join(rows))
         return max(choices,key=menu_rank,default="")
 
-def menu_ocr(raw, owner=None):
+def fallback_ocr(raw, owner=None):
     from io import BytesIO
     from PIL import Image
+    panel=""
     if owner=="bab_pro_":
         try:
             result=bab_card_ocr(raw)
             if result:
                 print("[BabPro] menu panel rows",len(result.splitlines()))
-                return result
+                panel=result
         except Exception as exc:
             print("[BabPro] panel",type(exc).__name__)
     variants=[]
@@ -191,7 +192,7 @@ def menu_ocr(raw, owner=None):
     except Exception:
         pass
     variants.extend([ocr_image(raw,"kor"),ocr_image(raw)])
-    menus=[segmented] if segmented else []
+    menus=[x for x in (segmented,panel) if x]
     for text in variants:
         text="\n".join(clean_ocr_row(row) for row in text.splitlines())
         menu=dishes(text)
@@ -226,14 +227,99 @@ def dishes(text):
     rows=[]
     for line in re.split(r"[\n,·•]+",clean_text(text)):
         line=line.strip("- *▶✅🥗🍱0123456789.) ")
-        if re.search(r"메뉴|좋아요|팔로|댓글|로그인|인스타|#|https|[<>]|입니다|요일|영업|채널",line):
+        if len(line)>24 or re.search(r"월\s*\d+일|준비했|감사|주세요|원$|문의|메뉴|좋아요|팔로|댓글|로그인|인스타|#|https|[<>]|입니다|요일|영업|채널",line):
             continue
         if 2 <= len(line) <= 42 and len(re.findall("[가-힣]",line))>=2 and line not in rows:
             rows.append(line)
     hits=[i for i,x in enumerate(rows) if DISH.search(x.replace(" ",""))]
     if len(hits)<3:
         return ""
-    return "\n".join(rows[hits[0]:hits[-1]+1])
+    return "\n".join(rows)
+
+
+def norm(x):
+    return re.sub(r"\s+","",x).lower()
+
+def wrong_date(text):
+    return any((int(m),int(d)) != (TODAY.month,TODAY.day)
+               for m,d in re.findall(r"(\d{1,2})\s*월\s*(\d{1,2})\s*일",text))
+
+def caption_menu(caption):
+    menu=dishes(caption)
+    rows=menu.splitlines()
+    if 9<=len(rows)<=15 and menu_rank(menu)[0]>=5 and all(
+            re.fullmatch(r"[가-힣A-Za-z0-9&/().+~ -]{2,24}",x) for x in rows):
+        return menu
+    return ""
+
+def extract(lines,owner):
+    text="\n".join(x for x,_,_,_ in lines)
+    if wrong_date(text):
+        return None
+    rows=[]
+    for line,score,agree,y in lines:
+        if owner=="mom" and y>.935: continue
+        if re.search(r"월\s*\d+일|요일|메뉴|뷔페|부엌|밥프로|새해|받으세요|영업|문의|감사|[₩#]|원$|https",line):
+            continue
+        clean=re.sub(r"^[^가-힣0-9(]+|[^가-힣A-Za-z0-9)]+$","",line).strip()
+        if owner=="bab_pro_":clean=clean.replace(" ","")
+        if not 2<=len(clean)<=26 or len(re.findall("[가-힣]",clean))<2:continue
+        if not any(norm(x)==norm(clean) for x,_ in rows):
+            rows.append((clean,score>=.955 and (agree or score>=.965) and not re.search("[ㄱ-ㅎㅏ-ㅣ|]",clean)))
+    if owner=="mom":
+        start=next((i for i,(x,_) in enumerate(rows) if "백미" in x),0)
+        rows=rows[start:]
+    if not 4<=len(rows)<=16:return None
+    if sum(bool(DISH.search(norm(x))) for x,_ in rows)<2:return None
+    return rows,bool(DAY.search(text)) or owner=="mom"
+
+from functools import lru_cache
+@lru_cache(maxsize=16)
+def menu_ocr(raw,owner=None):
+    import hashlib
+    from pathlib import Path
+    if os.getenv("RUNNER_TEMP"):
+        dst=Path(os.environ["RUNNER_TEMP"])/"menu-review"
+        dst.mkdir(exist_ok=True)
+        # Public image bytes only, no signed URLs, cookies or captions.
+        if len(list(dst.glob("*.img")))<12:
+            (dst/(TODAY_ISO+"-"+owner+"-"+hashlib.sha256(raw).hexdigest()[:16]+".img")).write_bytes(raw)
+    try:
+        from card_reader import read
+        lines=read(raw,owner)
+        if wrong_date("\n".join(x[0] for x in lines)):return None
+        candidate=extract(lines,owner)
+        if candidate:return candidate
+        if len(lines)<3:return None
+    except Exception as exc:
+        print("[mobile OCR unavailable]",type(exc).__name__)
+    menu=fallback_ocr(raw,owner)
+    if menu:return [(x,False) for x in menu.splitlines()],False
+
+def choose(link,owner,caption,choices):
+    if wrong_date(caption):return None
+    full=caption_menu(caption)
+    if full:
+        return dict(status="confirmed",reading="caption",collected=True,menu=full,
+                    post_date=TODAY_ISO,source_url=link,reason="당일 게시글 메뉴")
+    candidates=[c for c in choices if c]
+    if not candidates:return None
+    def rank(c):
+        rows,dated=c
+        hits=sum(norm(x) in norm(caption) for x,_ in rows)
+        return (len(rows)>=8,dated,hits,sum(ok for _,ok in rows),len(rows))
+    rows,dated=max(candidates,key=rank)
+    trusted=[x for x,ok in rows if ok or norm(x) in norm(caption)]
+    ready=len(trusted)==len(rows) and len(rows)>=(10 if owner=="mom" else 9)
+    return dict(status="confirmed" if ready else "review",collected=True,
+                reading="ocr" if ready else "partial",menu="\n".join(trusted) or None,
+                post_date=TODAY_ISO,source_url=link,
+                reason="당일 사진 자동 판독" if ready else "글자 확인 중 · 원본 게시물에서 확인하세요")
+
+def collected(row):
+    return row.get("post_date")==TODAY_ISO and bool(
+        (row.get("status")=="confirmed" and row.get("menu")) or
+        (row.get("collected") and row.get("status")=="review" and row.get("source_url")))
 
 def read_card(image, owner=None):
     try:
@@ -280,12 +366,19 @@ def kakao_today():
             return unknown("카카오 당일 게시 여부 미확인")
         photo=card.locator(".area_card img").first
         photo.wait_for(state="visible")
-        menu=read_card(photo,"mom")
-        print("[Kakao] dated card",url,"recognized rows",len(menu.splitlines()))
-        result=unknown("오늘 메뉴 사진 확인 · 글자 판독 보류")
-        if menu:
-            result=dict(status="confirmed",menu=menu,post_date=TODAY_ISO,reason="카카오 오늘 게시물 상세 화면 메뉴 카드 OCR")
-        return dict(result,source_url=url)
+        # Prefer full-resolution bytes over the browser's CSS thumbnail.
+        candidate=None
+        src=photo.evaluate("e=>e.currentSrc || e.src")
+        if re.fullmatch(r"https://k\.kakaocdn\.net/dn/[a-zA-Z0-9_./-]+",src):
+            try:
+                with urllib.request.build_opener(NoRedirect()).open(src,timeout=10) as resp:
+                    raw=resp.read(8000001)
+                    if len(raw)<=8000000 and resp.headers.get_content_type().startswith("image/"):
+                        candidate=menu_ocr(raw,"mom")
+            except Exception as exc:
+                print("[Kakao] original",type(exc).__name__)
+        if not candidate:candidate=read_card(photo,"mom")
+        return choose(url,"mom","",[candidate]) or unknown("카카오 오늘 메뉴 사진 확인 대기")
 
 def dismiss_prompt(page):
     close=page.locator('[role="dialog"]').filter(has_text=re.compile("로그인|앱에서|log in|open in app",re.I)).locator(
@@ -326,7 +419,10 @@ def instagram_today(url):
             times=article.locator('a[href*="/'+link.rstrip('/').split('/')[-1]+'/"]:not([href*="/c/"]) time[datetime]')
             if not times.count() or kst_date_from_iso(times.first.get_attribute("datetime"))!=TODAY:
                 continue
-            choices=[dishes(x) for x in article.locator("h1").all_inner_texts()]
+            caption="\n".join(article.locator("h1").all_inner_texts())
+            if wrong_date(caption):continue
+            if caption_menu(caption):return choose(link,username,caption,[])
+            choices=[]
             seen=set()
             for _ in range(20):
                 dismiss_prompt(page)
@@ -343,9 +439,8 @@ def instagram_today(url):
                     break
                 nxt.first.click()
                 page.wait_for_timeout(700)
-            menu=max(choices,key=menu_rank,default="")
-            if menu:
-                return dict(status="confirmed",menu=menu,post_date=TODAY_ISO,source_url=link,reason="개별 공개 게시물의 게시 시각(time) 및 메뉴 확인")
+            result=choose(link,username,caption,choices)
+            if result:return result
         return unknown("Instagram 공개 게시물에서 당일 메뉴 미확인")
 
 def is_korean_public_holiday():
@@ -433,7 +528,7 @@ def apify_posts(names, provider="official"):
     print("[Apify]", provider, "rows", len(posts))
     return posts
 
-def instagram_card(url, review_name=None, owner=None):
+def instagram_card(url, owner):
     from urllib.parse import urlsplit
     import urllib.request
     if not isinstance(url,str) or not re.match(r"^https://[a-zA-Z0-9.-]+/",url):
@@ -446,17 +541,7 @@ def instagram_card(url, review_name=None, owner=None):
         raw=resp.read(8000001)
         if len(raw)>8000000 or not resp.headers.get_content_type().startswith("image/"):
             return ""
-    menu = menu_ocr(raw,owner)
-    if review_name and os.getenv("RUNNER_TEMP"):
-        from PIL import Image
-        from io import BytesIO
-        from pathlib import Path
-        folder=Path(os.environ["RUNNER_TEMP"])/"menu-review"
-        folder.mkdir(exist_ok=True)
-        with Image.open(BytesIO(raw)) as src:
-            src.thumbnail((1200,1600))
-            src.convert("RGB").save(folder/(review_name+".jpg"),quality=91)
-    return menu
+    return menu_ocr(raw,owner)
 
 def apify_menus(names, provider):
     found={}
@@ -472,7 +557,7 @@ def apify_menus(names, provider):
         link=post.get("url") or ""
         if owner in names:
             print("[post]",provider,owner,published,link.split("?")[0],len(post.get("images") or []))
-        if owner not in names or owner in found or kst_date_from_iso(post.get("timestamp"))!=TODAY:
+        if owner not in names or found.get(owner,{}).get("status")=="confirmed" or kst_date_from_iso(post.get("timestamp"))!=TODAY:
             continue
         if not re.fullmatch(rf"https://(?:www\.)?instagram\.com/(?:{owner}/)?(?:p|reel)/[\w-]+/?",link):
             continue
@@ -482,24 +567,24 @@ def apify_menus(names, provider):
             continue
         images=[post.get("displayUrl"),*(post.get("images") or [])]
         images.extend(x.get("displayUrl") for x in post.get("childPosts") or [] if isinstance(x,dict))
-        choices=[dishes(caption)]
-        for idx,image in enumerate(list(dict.fromkeys(x for x in images if isinstance(x,str)))[-20:][::-1]):
-            try:
-                menu=instagram_card(image, f'{owner}-{provider}-{idx}' if owner=='bab_pro_' and TODAY_ISO=='2026-12-24' and idx<2 else None,owner)
-                if menu:
-                    choices.append(menu)
-                    break
-            except Exception as exc:
-                print("[Apify] image",type(exc).__name__)
-        menu=max(choices,key=menu_rank)
-        if menu:
-            found[owner]=dict(status="confirmed",post_date=TODAY_ISO,source_url=link,
-                              menu=menu,reason="Instagram 당일 공개 게시물의 메뉴 확인")
+        choices=[]
+        if not caption_menu(caption):
+            for image in list(dict.fromkeys(x for x in images if isinstance(x,str)))[:20][::-1]:
+                try:
+                    choices.append(instagram_card(image,owner))
+                except Exception as exc:
+                    print("[Apify] image",type(exc).__name__)
+        item=choose(link,owner,caption,choices)
+        if item and (owner not in found or item["status"]=="confirmed" or
+                     len((item["menu"] or "").splitlines())>len((found[owner]["menu"] or "").splitlines())):
+            found[owner]=item
     for owner in older-recent:
         print("[Apify]",owner,"only older posts returned")
     return found
 
 def main():
+    now=datetime.now(TZ)
+    if not 520<=now.hour*60+now.minute<=660:return
     if TODAY.weekday()>=5 or is_korean_public_holiday():
         return
     data_path = "data/today.json"
@@ -512,10 +597,11 @@ def main():
     except (OSError, ValueError, TypeError):
         previous = {}
 
+    if all(collected(previous.get(ch["id"],{})) for ch in CHANNELS):return
     missing=[]
     for ch in CHANNELS:
         row=previous.get(ch["id"],{})
-        if ch["platform"]=="instagram" and not (row.get("status")=="confirmed" and row.get("post_date")==TODAY_ISO and row.get("menu")):
+        if ch["platform"]=="instagram" and not collected(row):
             missing.append(ch["url"].strip("/").split("/")[-1])
     fetched={}
     now=datetime.now(TZ)
@@ -535,10 +621,9 @@ def main():
     items=[]
     for channel in CHANNELS:
         cached = previous.get(channel["id"], {})
-        if (cached.get("status") == "confirmed" and cached.get("post_date") == TODAY_ISO
-                and cached.get("menu")):
+        if collected(cached):
             result = cached
-            print(f"[SKIP] {channel['name']}: today's menu already verified")
+            print(f"[SKIP] {channel['name']}: today's post collected")
         else:
             print(f"[CHECK] {channel['name']}: checking individual public posts")
             try:
@@ -550,9 +635,10 @@ def main():
     count=sum(x["status"]=="confirmed" for x in items)
     print(f"::notice::오늘 메뉴 확인 {count}/3" if count==3 else f"::warning::오늘 메뉴 확인 {count}/3")
 
+    print("Collected posts",sum(collected(x) for x in items),"/3")
     now = datetime.now(TZ)
     payload={"date":TODAY_ISO,"updated_at":now.isoformat(),"items":items,
-             "note":"Only a post with a verified KST publication date of today is shown. Unconfirmed channels are retried by the scheduled workflow; older menus are never reused."}
+             "note":"Only a post with a verified KST publication date of today is shown. Missing posts are retried by the scheduled workflow; older menus are never reused."}
     os.makedirs("data",exist_ok=True)
     with open(data_path,"w",encoding="utf-8") as f:
         json.dump(payload,f,ensure_ascii=False,indent=2); f.write("\n")

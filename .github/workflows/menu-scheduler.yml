@@ -44,7 +44,9 @@ jobs:
               data = json.loads(base64.b64decode(obj["content"]))
               return data.get("date") == str(day) and {"mom","ace","bab"} <= {
                   x.get("id") for x in data.get("items", [])
-                  if x.get("status") == "confirmed" and x.get("post_date") == str(day) and x.get("menu")}
+                  if x.get("post_date") == str(day) and (
+                      (x.get("status") == "confirmed" and x.get("menu")) or
+                      (x.get("status") == "review" and x.get("collected") and x.get("source_url")))}
           def pending():
               runs = json.loads(gh(f"{endpoint}/runs?per_page=12&branch=main"))["workflow_runs"]
               return any(r["status"] != "completed" for r in runs)
@@ -80,7 +82,7 @@ jobs:
               now = dt.datetime.now(tz)
               try:
                   if complete(day):
-                      print("All three date-verified menus confirmed; stopping.")
+                      print("All three posts collected; stopping.")
                       sys.exit(0)
                   if not pending() and (last_dispatch is None or
                                       (now-last_dispatch).total_seconds() >= 600):
