@@ -1,30 +1,30 @@
 {
   "date": "2026-12-31",
-  "updated_at": "2026-12-31T09:21:08.150449+09:00",
+  "updated_at": "2026-12-31T09:39:25.419+09:00",
   "items": [
     {
       "id": "ace",
       "source_url": "https://www.instagram.com/p/Dhl1ByHyVYn/",
       "status": "confirmed",
       "post_date": "2026-12-31",
-      "menu": "대지 김치찌개\n비빔만두\n잡채\n무샘재\n알배기 배주쌈\n숙주나물 무침\n샐러드/키위 드레싱\n배주김치",
-      "reason": "Instagram 당일 공개 게시물의 메뉴 확인"
+      "menu": "삼겹살 마늘 구이\n돼지 김치찌개\n비빔만두\n잡채\n무생채\n알배기 배추쌈\n숙주나물 무침\n샐러드/키위 드레싱\n배추김치",
+      "reason": "당일 공식 게시물 원본 메뉴판 직접 대조 및 확인"
     },
     {
       "id": "bab",
       "source_url": "https://www.instagram.com/p/DhUCzM7uu4e/",
       "status": "confirmed",
       "post_date": "2026-12-31",
-      "menu": "한식돼지갈비찜\n가쓰모타코야\n사골떡만두국\n생야채도토리묵무침\n관리고주멸지볶음\n흑미밥&백미밥",
-      "reason": "Instagram 당일 공개 게시물의 메뉴 확인"
+      "menu": "한식돼지갈비찜\n가쓰오타코야끼\n사골떡만두국\n베이컨시저샐러드\n생야채도토리묵무침\n시래기된장지짐\n꽈리고추멸치볶음\n포기김치\n흑미밥&백미밥",
+      "reason": "당일 공식 게시물 원본 메뉴판 직접 대조 및 확인"
     },
     {
       "id": "mom",
       "source_url": "https://pf.kakao.com/_jceEn/contents/posts/115815354",
       "status": "confirmed",
-      "menu": "혹미&백미\n목살고추장찌개\n슈프림양념치킨\n철판계란말이&게잡\n가쓰오야끼우동\n알배추된장무침\n물미역초회&초장\n반달단무지",
+      "menu": "흑미 & 백미\n목살고추장찌개\n슈프림양념치킨\n철판계란말이&케찹\n가쓰오야끼우동\n알배추된장무침\n물미역초회&초장\n반달단무지\n그린샐러드/흑임자D\n배추김치\n탄산음료",
       "post_date": "2026-12-31",
-      "reason": "카카오 오늘 게시물 상세 화면 메뉴 카드 OCR"
+      "reason": "당일 공식 게시물 원본 메뉴판 직접 대조 및 확인"
     }
   ],
   "note": "Only a post with a verified KST publication date of today is shown. Unconfirmed channels are retried by the scheduled workflow; older menus are never reused."
