@@ -1,6 +1,6 @@
 {
   "date": "2026-12-31",
-  "updated_at": "2026-12-31T09:11:11.766404+09:00",
+  "updated_at": "2026-12-31T09:21:08.150449+09:00",
   "items": [
     {
       "id": "ace",
@@ -20,11 +20,11 @@
     },
     {
       "id": "mom",
-      "source_url": "https://pf.kakao.com/_jceEn",
-      "status": "unknown",
-      "menu": null,
-      "post_date": null,
-      "reason": "공식 게시물 확인 지연 · TimeoutError"
+      "source_url": "https://pf.kakao.com/_jceEn/contents/posts/115815354",
+      "status": "confirmed",
+      "menu": "혹미&백미\n목살고추장찌개\n슈프림양념치킨\n철판계란말이&게잡\n가쓰오야끼우동\n알배추된장무침\n물미역초회&초장\n반달단무지",
+      "post_date": "2026-12-31",
+      "reason": "카카오 오늘 게시물 상세 화면 메뉴 카드 OCR"
     }
   ],
   "note": "Only a post with a verified KST publication date of today is shown. Unconfirmed channels are retried by the scheduled workflow; older menus are never reused."
